@@ -8,6 +8,69 @@ from estilos import STYLES, styled_example
 from componentes import TEMPLATES, NAMES
 
 class Test(unittest.TestCase):
+    def test_cached_transformer_logits_and_generation(self):
+        import torch
+        from modelo import Model
+        from gerar import generate
+        torch.set_num_threads(1); torch.manual_seed(2026)
+        model=Model(dim=48,layers=2,heads=4,context=64).eval()
+        x=torch.randint(0,len(__import__('vetor').VOCAB),(1,13))
+        with torch.inference_mode():
+            expected=model(x)
+            cached=None; pieces=[]
+            for i in range(x.shape[1]):
+                logits,cached=model.forward_with_cache(x[:,i:i+1],cached)
+                pieces.append(logits)
+            actual=torch.cat(pieces,dim=1)
+        torch.testing.assert_close(actual,expected,rtol=2e-5,atol=2e-5)
+        prompt='um personagem estilo anime com cabelo azul curto e olhos marrons camisa verde braços abaixados sorrindo'
+        self.assertEqual(generate(model,prompt,use_cache=True),generate(model,prompt,use_cache=False))
+
+    def test_int8_checkpoint_roundtrip_and_fidelity(self):
+        import torch
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from modelo import Model
+        from modelo_io import load_image_model,save_int8_checkpoint
+        from quantizar import fidelity
+        from vetor import VOCAB
+        torch.set_num_threads(1); torch.manual_seed(91)
+        model=Model(dim=48,layers=2,heads=4,context=96).eval()
+        ck={'config':model.config,'vocab':VOCAB,'model':model.state_dict(),'step':3}
+        prompt='um personagem estilo anime cabelo azul olhos verdes camisa roxa'
+        with TemporaryDirectory() as folder:
+            source=Path(folder)/'float.pt'; target=Path(folder)/'int8.pt'
+            torch.save(ck,source)
+            save_int8_checkpoint(source,target)
+            loaded,meta=load_image_model(target,threads=1)
+            metrics=fidelity(model,loaded,prompt)
+            self.assertEqual(meta['quantization'],'dynamic-int8')
+            self.assertTrue(all(torch.isfinite(torch.tensor(v)) for v in metrics.values()))
+            self.assertGreaterEqual(metrics['top1_agreement'],0.75)
+            self.assertLess(target.stat().st_size,source.stat().st_size)
+            from gerar import generate
+            drawing=generate(loaded,prompt)
+            fromstring(render(drawing))
+
+    def test_version_regressions_01_to_08(self):
+        # Cumulative compatibility checks for published grammar and modules.
+        fixtures=[
+            'PAL 1 1 2 3 RECT 10 10 30 20 0 <END>',
+            'PAL 1 1 2 3 PATH2 10 10 20 20 30 30 40 40 50 50 60 60 70 70 0 <END>',
+            'PAL 1 1 2 3 PART 0 PART 1 COMP 0 128 128 16 16 0 0 0 ENDPART ENDPART <END>',
+        ]
+        for drawing in fixtures:
+            fromstring(render(drawing))
+        from motion import sample, animate_svg
+        from rig import Rig
+        drawing=styled_example(random.Random(7),COLORS,'anime',neutral_arms=True)['drawing']
+        self.assertIsNotNone(Rig(drawing).svg())
+        clip=sample(random.Random(8),'acenar')['clip']
+        fromstring(animate_svg(drawing,clip))
+        from animar import run
+        pipeline=run('anime acenando',demo=True,seed=8)
+        fromstring(animate_svg(pipeline[0],pipeline[1]))
+
     def test_dataset(self):
         r=random.Random(42)
         for _ in range(3000):

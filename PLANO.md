@@ -1,0 +1,27 @@
+# Plano e estado do SVGIA
+
+## Estado da versão
+
+- **Versão preparada:** 0.9.0 — quantização e otimização CPU.
+- **Base verificada:** `main` em `f1792a7fa89ff984a5c96186be7a71a359411f7d` (SVGIA 0.8.0).
+- **Estado do código:** recursos desta versão implementados e suíte local executada; publicação e criação da tag `v0.9.0` dependem do push do commit.
+- **Pesos publicados:** nenhum. Os checkpoints usados na validação são temporários e não foram adicionados ao Git.
+
+## Concluído em 0.9.0
+
+- Cache KV causal incremental no Image, preservando os parâmetros e os nomes do `state_dict` float.
+- Carregamento de checkpoints Image float existentes e formato persistente INT8 CPU para inferência; embedding quantizado por linha, camadas feed-forward e projeção final quantizadas dinamicamente. Atenção permanece float32.
+- Benchmark com seed, warm-up, repetição, tamanho/bytes dos pesos, pico RSS e latência.
+- Avaliador para perda em conjuntos sintéticos retidos Image e Motion.
+- Regressões para os recursos acumulados 0.1–0.8, equivalência do cache, round-trip INT8, fidelidade de logits e demo integrada.
+- Smoke train/inference para Image e Motion e execução do pipeline procedural demo.
+
+## Pendências / critérios para as próximas versões
+
+1. **Pico de RAM:** reduzir a memória transitória do carregador INT8; medir cold-start e RSS estável em checkpoints treinados reais.
+2. **Qualidade:** obter um checkpoint Image treinado representativo e medir erro de quantização em prompts retidos. Validade XML/SVG continua sendo uma métrica estrutural, não artística.
+3. **Android:** escolher um runtime e formato compatíveis com os operadores concretos, construir com toolchain disponível e medir em um dispositivo Android.
+4. **ONNX:** instalar/obter `onnx` em ambiente de desenvolvimento e testar exportação e execução end-to-end antes de declarar suporte.
+5. **INT4:** avaliar backend e esquema de quantização para embeddings, MHA e lineares; manter adiado até haver equivalência e teste CPU/Android reproduzíveis.
+
+Motion continua um modelo separado e independente nesta versão. Não há conversão ou quantização Motion em 0.9.0.

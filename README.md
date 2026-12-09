@@ -1,4 +1,4 @@
-# SVGIA 0.8 — experimento de texto para desenho vetorial
+# SVGIA 0.9 — quantização e inferência CPU
 
 Protótipo Python: um Transformer causal aprende uma linguagem de desenho em vez de gerar pixels. O renderizador é independente e não usa PyTorch. O modelo padrão tem aproximadamente 9,1 milhões de parâmetros. Não há pesos treinados distribuídos. O dataset é sintético, com onze categorias simples, composição de dois objetos e personagens cartoon articuláveis; não é um gerador de arte/anime geral.
 
@@ -204,4 +204,47 @@ python animar.py "um personagem chibi com cabelo rosa, camisa verde, acenando de
 
 O modo padrão exige os dois modelos, tenta até três gerações Image para obter um personagem compatível com rig e braços neutros e não substitui resultados silenciosamente. --fallback-demo permite substituição procedural explícita por etapa e registra aviso e origem em .meta.json. --demo usa apenas procedimentos, não IA. --drawing resultado.txt permite reaproveitar geometria compatível, ignorando os atributos visuais do novo prompt (aviso registrado). --frames quadros --fps 24 exporta quadros SVG; --loop repete o SVG. Os arquivos auxiliares .txt, .motion.json e .meta.json armazenam desenho, movimento e origem/parâmetros. A resolução altera só a renderização, não o tamanho da saída neural.
 
-Não muda vocabulário, arquitetura ou checkpoints Image 0.5/0.6/0.7 nem Motion 0.7. Não há pesos distribuídos; qualidade e taxa de sucesso neural ainda não medidas. O próximo passo é benchmark de latência/RAM, exportação e quantização.
+## SVGIA 0.9.0 — quantização e otimização CPU
+
+Esta versão mantém o vocabulário e os parâmetros dos checkpoints Image 0.5–0.8. O carregador ainda aceita checkpoints float antigos. A geração Image pode usar cache KV causal: o prefixo é calculado uma vez e cada token seguinte acrescenta suas chaves e valores por camada. O teste compara logits token a token com a execução causal sem cache e verifica que a geração greedy produz o mesmo desenho.
+
+Para converter um checkpoint Image treinado para um artefato de inferência INT8 persistente:
+
+```bash
+python quantizar.py --model checkpoints/modelo-v05.pt --out checkpoints/modelo-v05-int8.pt --threads 4
+python gerar.py "um personagem estilo anime com cabelo azul curto e olhos marrons camisa verde braços abaixados sorrindo" --model checkpoints/modelo-v05-int8.pt --out personagem-int8.svg --threads 4
+```
+
+A conversão quantiza por linha os embeddings e quantiza dinamicamente as camadas lineares da rede feed-forward e a projeção de saída. As projeções de atenção permanecem float32. O comando informa a redução do arquivo de inferência (comparação sem estados do otimizador), erro médio/máximo de logits e concordância top-1 no prompt de fidelidade. Para avaliar outro prompt, use `fidelity` em `quantizar.py` ou os testes. O checkpoint original não é sobrescrito. O backend dinâmico é o do PyTorch CPU nesta máquina; não há promessa de que o formato INT8 seja portável para outro backend.
+
+O benchmark reproduzível registra número de parâmetros, bytes estimados de pesos e do `state_dict`, tamanho do checkpoint, RSS antes do carregamento e pico durante carregamento/inferência, latência total e milissegundos por token. Usa seed fixa, um prefixo e tokens de continuação determinísticos, warm-up e repetições:
+
+```bash
+python benchmark.py --model checkpoints/modelo-v05.pt --seed 42 --threads 4 --warmup 2 --runs 5 --tokens 32
+python benchmark.py --model checkpoints/modelo-v05-int8.pt --seed 42 --threads 4 --warmup 2 --runs 5 --tokens 32
+python avaliar.py image --model checkpoints/modelo-v05-int8.pt --data data/heldout-image.jsonl
+python avaliar.py motion --model checkpoints/motion.pt --data data/heldout-motion.jsonl
+```
+
+`avaliar.py` calcula entropia cruzada de tokens Image ou erro quadrático normalizado Motion em dados sintéticos retidos. Use uma seed separada para gerar o conjunto retido. Isso mede ajuste ao currículo sintético, não validade artística nem aderência subjetiva ao prompt. Motion permanece independente e não foi quantizado.
+
+### Medição realizada para 0.9.0
+
+Medição nesta sessão em AMD Ryzen 5 4600G, Kubuntu/Linux, 11 GiB de RAM visíveis, PyTorch CPU e uma thread. O modelo padrão de 9.098.880 parâmetros foi inicializado aleatoriamente, sem treino. Prefixo de 12 tokens, continuação cacheada de 32 tokens, 2 warm-ups e 5 medições; valores são uma referência local, não garantia para qualquer checkpoint ou tamanho de lote.
+
+| Métrica | Float32 | INT8 |
+| --- | ---: | ---: |
+| Checkpoint de inferência | 36.422.550 bytes | 18.485.142 bytes |
+| Pesos estimados | 36.395.520 bytes | 18.447.152 bytes |
+| Latência média por token | 5,006 ms | 3,836 ms |
+| Pico de RSS acima do início do processo | 89.931.776 bytes | 114.081.792 bytes |
+
+Neste ensaio, INT8 reduziu o arquivo em 49,2% e a latência média por token em 23,4%, mas o pico de RSS foi aproximadamente 24,2 MB maior. O caminho de carregamento ainda instancia estruturas float antes de ler o checkpoint quantizado; portanto, a redução de arquivo/pesos não se traduziu em menor pico de RAM nesta medição. Em um modelo smoke treinado por apenas 3 passos (84.864 parâmetros), o checkpoint INT8 ficou 38,3% menor, mas foi mais lento; esse modelo pequeno não representa uma execução otimizada. Os números de fidelidade com pesos aleatórios e as métricas de holdout são verificações de funcionamento, não validação de qualidade artística.
+
+INT4 não foi implementado: a arquitetura tem embeddings amarrados à projeção de saída e atenção com pesos próprios, sem backend INT4 testado para esse conjunto de operadores. ONNX também não foi exportado: o pacote `onnx` não estava disponível para validar o grafo; ONNX Runtime instalado por si só não confirma exportabilidade. Android continua sendo trabalho de preparação: é necessário escolher e testar um backend/format de runtime para Android e confirmar operadores, memória e latência no dispositivo. O INT8 atual deve ser tratado como artefato CPU PyTorch, não como pacote Android.
+
+Próximas etapas: reduzir o pico de RSS no carregamento, executar testes de quantização em um checkpoint Image realmente treinado, escolher e validar uma rota ONNX/Android com toolchain presente e medir no próprio dispositivo. Nenhum checkpoint treinado foi publicado no repositório; por isso, a compatibilidade de nomes/formatos foi coberta por pesos sintéticos compatíveis e pelo teste de regressão, não por um arquivo histórico real.
+
+Foram executados 15 testes cumulativos para as gramáticas e pipelines 0.1–0.8, cache, INT8 e pipeline de demo. Também foi feito smoke train/inference Image e Motion em datasets sintéticos pequenos, avaliação held-out de 16 amostras para cada modelo e renderização do pipeline demo. Esses treinos de três passos não são modelos utilizáveis; não há pesos treinados distribuídos. Histórico de medições e comandos reproduzíveis ficam documentados aqui; os diretórios de dados/checkpoints permanecem locais e ignorados pelo Git.
+
+O estado atual e as pendências priorizadas estão em [PLANO.md](PLANO.md).

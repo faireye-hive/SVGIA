@@ -105,12 +105,10 @@ def demo_motion(plan,seed):
 
 def neural_image(plan,path,seed,threads,attempts,temperature):
     import torch
-    from modelo import Model
     from gerar import generate
-    torch.set_num_threads(threads); torch.manual_seed(seed)
-    ck=torch.load(path,map_location='cpu',weights_only=True)
-    if ck['vocab']!=VOCAB: raise ValueError('checkpoint Image incompatível')
-    model=Model(**ck['config']); model.load_state_dict(ck['model']); model.eval()
+    from modelo_io import load_image_model
+    torch.manual_seed(seed)
+    model,_=load_image_model(path,threads=threads)
     last=None
     for i in range(attempts):
         try:
