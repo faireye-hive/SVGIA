@@ -11,7 +11,7 @@ STYLE_CONFIG={
 }
 HAIR_IDS={'curto':13,'longo':14,'espetado':15}
 
-def styled_example(r,colors,style=None,neutral_arms=False):
+def styled_example(r,colors,style=None,neutral_arms=False,attributes=None):
     style=r.choice(STYLES) if style is None else style
     if style not in STYLES: raise ValueError('estilo inválido')
     hair,shirt,eyes=r.sample(list(colors),3)
@@ -19,6 +19,11 @@ def styled_example(r,colors,style=None,neutral_arms=False):
     smile=r.choice((True,False))
     raised=r.choice((True,False))
     if neutral_arms: raised=False
+    if attributes is not None:
+        hair=attributes.get('hair',hair); shirt=attributes.get('shirt',shirt); eyes=attributes.get('eyes',eyes)
+        cut=attributes.get('cut',cut); smile=attributes.get('smile',smile)
+        if any(c not in colors for c in (hair,shirt,eyes)) or cut not in HAIRS or type(smile) is not bool:
+            raise ValueError('atributos visuais inválidos')
     skin=r.choice([(245,210,178),(211,159,116),(145,97,72)])
     x=128+r.randint(-5,5)
     hy,hx,hs,eye,es,ty,ts,ly,ls=STYLE_CONFIG[style]

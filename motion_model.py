@@ -1,5 +1,6 @@
 """Tiny supervised text-to-motion network; separate checkpoint from image model."""
 import argparse
+import math
 import json
 from pathlib import Path
 import random
@@ -24,7 +25,7 @@ def encode_clip(clip):
         unit(x,*b) for row in clip['frames'] for x,b in zip(row,BOUNDS)]
 
 def decode_clip(values):
-    if len(values)!=OUTPUT: raise ValueError('saída inválida')
+    if len(values)!=OUTPUT or not all(math.isfinite(float(x)) for x in values): raise ValueError('saída inválida')
     def real(x,lo,hi): return lo+(max(-1.,min(1.,float(x)))+1)*(hi-lo)/2
     duration=real(values[0],MIN_DURATION,MAX_DURATION)
     frames=[[real(values[1+i*DIM+j],*b) for j,b in enumerate(BOUNDS)] for i in range(FRAMES)]

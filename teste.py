@@ -164,6 +164,27 @@ class Test(unittest.TestCase):
                     {'duration':1,'frames':[[0]*DIM]*2},
                     {'duration':1,'frames':[[999]*DIM]*FRAMES}]:
             with self.assertRaises(ValueError): validate(bad)
+    def test_pipeline(self):
+        from animar import parse_prompt,run
+        from motion import animate_svg,validate
+        prompt='Um personagem anime de cabelo azul longo, olhos verdes, camisa roxa, caminhando lentamente para a direita'
+        plan=parse_prompt(prompt)
+        self.assertEqual((plan['style'],plan['action'],plan['speed'],plan['side']),('anime','caminhar','devagar','direita'))
+        self.assertEqual(plan['attributes'],dict(hair='azul',shirt='roxo',eyes='verde',cut='longo',smile=True))
+        self.assertNotIn(STOI['<UNK>'],encode(plan['image_prompt']))
+        drawing,clip,meta=run(prompt,demo=True,seed=42)
+        self.assertEqual(meta['sources'],dict(image='procedural',motion='procedural'))
+        pal,_,_=parse_scene(drawing)
+        self.assertEqual((pal[2],pal[3],pal[11]),(COLORS['azul'],COLORS['roxo'],COLORS['verde']))
+        self.assertEqual((drawing,clip),run(prompt,demo=True,seed=42)[:2])
+        validate(clip)
+        fromstring(animate_svg(drawing,clip))
+        for text in ['um personagem', 'caminhar e correr', 'acenar devagar rápido',
+                     'anime chibi pulando','camisa preta caminhando']:
+            with self.assertRaises(ValueError): parse_prompt(text)
+        for text,action in [('dançando','dancar'),('correndo','correr'),('pulando','pular'),
+                            ('acenando','acenar'),('inclinando a cabeça','inclinar')]:
+            self.assertEqual(parse_prompt(text)['action'],action)
     def test_invalid_groups(self):
         for suffix in ['PART 1 <END>', 'PART 0 <END>', 'ENDPART <END>',
                        'PART 0 LAYER 1 ENDPART <END>',

@@ -1,4 +1,4 @@
-# SVGIA 0.7 — experimento de texto para desenho vetorial
+# SVGIA 0.8 — experimento de texto para desenho vetorial
 
 Protótipo Python: um Transformer causal aprende uma linguagem de desenho em vez de gerar pixels. O renderizador é independente e não usa PyTorch. O modelo padrão tem aproximadamente 9,1 milhões de parâmetros. Não há pesos treinados distribuídos. O dataset é sintético, com onze categorias simples, composição de dois objetos e personagens cartoon articuláveis; não é um gerador de arte/anime geral.
 
@@ -183,3 +183,25 @@ xdg-open animacao-ia.svg
 ```
 
 A validação usa novas amostras do mesmo gerador, não uma divisão de ações inéditas. A saída é validada e limitada aos intervalos do rig. Para usar um personagem gerado anteriormente, adicione --drawing resultado.txt à última chamada; desenhos incompatíveis são rejeitados. Checkpoints Image 0.5/0.6 continuam compatíveis, sem mudança no vocabulário. O checkpoint Motion é independente, salvo a cada 100 passos; --resume usa --steps como total. Não há pesos publicados. A próxima versão integra geração de personagem e movimento em um pipeline único a partir do texto.
+
+## SVGIA 0.8.0 — pipeline integrado
+
+animar.py separa um prompt PT-BR em descrição visual canônica (compatível com o currículo 0.5) e descrição de movimento (compatível com 0.7). Suporta um personagem frontal, um estilo, uma ação conhecida, velocidade e lado. É um parser de vocabulário limitado, não um LLM: palavras fora dos campos conhecidos podem ser ignoradas. As cores são as oito do currículo de imagem; preto/branco/cinza ainda não estão disponíveis. Valores omitidos usam anime, cabelo azul curto, camisa verde, olhos marrons, sorriso, velocidade normal e lado direito. Não suporta múltiplas ações, cenários complexos ou animação de câmera.
+
+Sem instalar PyTorch ou baixar pesos:
+```bash
+git pull
+python teste.py
+python animar.py "um personagem anime de cabelo azul longo, olhos verdes, camisa roxa, caminhando lentamente para a direita" --plan-only
+python animar.py "um personagem anime de cabelo azul longo, olhos verdes, camisa roxa, caminhando lentamente para a direita" --demo --out animacao.svg
+firefox animacao.svg
+```
+
+Com os dois checkpoints treinados:
+```bash
+python animar.py "um personagem chibi com cabelo rosa, camisa verde, acenando devagar para a esquerda" --image-model checkpoints/modelo-v05.pt --motion-model checkpoints/motion.pt --out animacao-ia.svg
+```
+
+O modo padrão exige os dois modelos, tenta até três gerações Image para obter um personagem compatível com rig e braços neutros e não substitui resultados silenciosamente. --fallback-demo permite substituição procedural explícita por etapa e registra aviso e origem em .meta.json. --demo usa apenas procedimentos, não IA. --drawing resultado.txt permite reaproveitar geometria compatível, ignorando os atributos visuais do novo prompt (aviso registrado). --frames quadros --fps 24 exporta quadros SVG; --loop repete o SVG. Os arquivos auxiliares .txt, .motion.json e .meta.json armazenam desenho, movimento e origem/parâmetros. A resolução altera só a renderização, não o tamanho da saída neural.
+
+Não muda vocabulário, arquitetura ou checkpoints Image 0.5/0.6/0.7 nem Motion 0.7. Não há pesos distribuídos; qualidade e taxa de sucesso neural ainda não medidas. O próximo passo é benchmark de latência/RAM, exportação e quantização.
