@@ -48,8 +48,8 @@ def styled_example(r,colors,style=None):
     part(1)
     # Neck before head; keep the face and its features in the same group.
     cmd('RECT',x-7,hy+20,14,max(1,ty-hy-12),1)
-    comp(18 if style=='chibi' else 16,0,hy,1,5,sx=hx,sy=hs)
-    comp(17,0,hy,8,sx=hx,sy=hs)
+    comp(16 if style=='anime' else 17,0,hy,1,5,sx=hx,sy=hs)
+    comp(18,0,hy,8,sx=hx,sy=hs)
     part(2)
     comp(HAIR_IDS[cut],0,hy,2,10,sx=hx,sy=hs)
     end()

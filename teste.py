@@ -99,6 +99,8 @@ class Test(unittest.TestCase):
                 ids=[n.attrib['id'] for n in root.iter() if 'id' in n.attrib]
                 self.assertEqual(len(ids),len(set(ids)))
                 self.assertTrue(all('g-'+name in ids for name in PART_NAMES))
+                face_ids=[a[0] for layer,idx,op,a in objs if op=='COMP' and paths[idx]==(0,1)]
+                self.assertEqual(face_ids,[16 if style=='anime' else 17,18])
                 eye_ids=[a[0] for layer,idx,op,a in objs if op=='COMP' and paths[idx][-1:] in [(3,),(4,)]]
                 self.assertEqual(len(eye_ids),2)
                 self.assertEqual(eye_ids[0],eye_ids[1])
