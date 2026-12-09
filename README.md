@@ -1,6 +1,6 @@
-# SVGIA 0.1 — experimento de texto para desenho vetorial
+# SVGIA 0.2 — experimento de texto para desenho vetorial
 
-Protótipo Python: um Transformer causal aprende uma linguagem de desenho em vez de gerar pixels. O renderizador é independente e não usa PyTorch. O modelo padrão tem 9.085.056 parâmetros. Não há pesos treinados distribuídos. O dataset é sintético, com oito categorias simples, posições e cores; não é um gerador de arte/anime geral.
+Protótipo Python: um Transformer causal aprende uma linguagem de desenho em vez de gerar pixels. O renderizador é independente e não usa PyTorch. O modelo padrão tem aproximadamente 9,1 milhões de parâmetros. Não há pesos treinados distribuídos. O dataset é sintético, com onze categorias simples, posições, cores e composição de dois objetos; não é um gerador de arte/anime geral.
 
 ## Teste no Kubuntu
 
@@ -59,4 +59,25 @@ Demonstração manual de keyframes SVG, independente do modelo. Em uma próxima 
 
 ## Próximos passos
 
-Avaliação com prompts de teste e combinações retidas, mais variedade geométrica, caminhos com múltiplas curvas, grupos hierárquicos e animação. Só depois, medir quantização, RAM e latência no Android.
+Avaliação com prompts de teste e combinações retidas, anatomia, mais variedade geométrica, grupos hierárquicos e animação. Só depois, medir quantização, RAM e latência no Android.
+
+## Novidades da versão 0.2.0
+
+- PATH2 e PATH3 representam duas ou três curvas Bézier cúbicas consecutivas em um único caminho fechado. A primeira posição é seguida por seis coordenadas para cada curva e pelo índice da cor. CURVE permanece compatível.
+- O dataset mistura cerca de 50% dos exemplos anteriores e 50% de novos exemplos; os novos incluem coração, folha, nuvem e cenas com dois objetos em camadas diferentes.
+- Relações espaciais: à esquerda de, à direita de, acima de, abaixo de. As coordenadas têm pequenas variações de posição e escala.
+- A gramática de inferência usa ARITY e passa a aceitar os novos comandos automaticamente. O renderizador continua independente e só aceita comandos numéricos conhecidos.
+- Os IDs determinísticos continuam por forma, não por personagem; ainda não há grupos articulados.
+
+**Migração:** desenhos 0.1 continuam renderizáveis. Checkpoints 0.1 não são compatíveis com o vocabulário expandido. Não sobrescreva seus checkpoints antigos. Gere um dataset novo e treine com um arquivo separado:
+
+```bash
+git pull
+python teste.py
+python vetor.py --count 20000 --out data/train-v02.jsonl --preview exemplo-v02.svg
+python treinar.py --data data/train-v02.jsonl --dim 192 --layers 3 --heads 4 --steps 3000 --batch 4 --threads 4 --out checkpoints/modelo-v02.pt
+python gerar.py 'uma folha verde acima da casa azul' --model checkpoints/modelo-v02.pt --out folha-casa.svg
+xdg-open folha-casa.svg
+```
+
+Retomada: use o mesmo --data e --out com --resume e um valor total maior de --steps. Não há pesos publicados. As formas sintéticas não são arte pronta; as relações espaciais no dataset e a validade da gramática não garantem aderência do modelo treinado ao prompt.

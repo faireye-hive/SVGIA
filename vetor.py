@@ -8,14 +8,15 @@ NUMS = [str(i) for i in range(256)]
 ARITY = {'RECT':5, 'CIRCLE':4, 'ELLIPSE':5, 'TRI':7, 'CURVE':9}
 COLORS = {'vermelho':(220,55,65), 'azul':(65,120,220), 'verde':(55,155,95), 'amarelo':(245,200,65), 'roxo':(145,85,190), 'laranja':(235,130,50), 'rosa':(235,130,175), 'marrom':(135,85,55)}
 WORDS = ['um','uma','círculo','quadrado','triângulo','casa','árvore','flor','gato','paisagem','com','e','à','esquerda','direita','centro','no','uma','vermelha','azul','verde','amarela','roxa','laranja','rosa','marrom'] + list(COLORS)
-VOCAB = list(dict.fromkeys(SPECIAL+NUMS+WORDS))
+ARITY.update(PATH2=15, PATH3=21)
+VOCAB = list(dict.fromkeys(SPECIAL+NUMS+WORDS+['PATH2','PATH3','coração','folha','nuvem','de','do','da','lado','acima','abaixo']))
 STOI = {s:i for i,s in enumerate(VOCAB)}
 
 def words(s): return re.findall(r'[^\W\d_]+', s.lower(), flags=re.UNICODE)
 def encode(s): return [STOI.get(w,STOI['<UNK>']) for w in words(s)]
 def decode(ids): return [VOCAB[i] for i in ids]
 
-def example(r):
+def example_legacy(r):
     kind=r.choice(['círculo','quadrado','triângulo','casa','árvore','flor','gato','paisagem'])
     color=r.choice(list(COLORS)); rgb=COLORS[color]
     pos=r.choice(['esquerda','centro','direita']); x={'esquerda':72,'centro':128,'direita':184}[pos]+r.randint(-8,8)
@@ -53,6 +54,59 @@ def example(r):
     prompt=f'{noun} {kind} {adj} {place}' if kind!='paisagem' else f'uma paisagem com uma casa {adj} {place} e uma árvore'
     return {'prompt':prompt,'drawing':' '.join(map(str,out))}
 
+def example(r):
+    # Keep half the original curriculum; add curved silhouettes and relations.
+    if r.random() < 0.5:
+        return example_legacy(r)
+    kinds = ['coração', 'folha', 'nuvem', 'casa', 'árvore', 'flor']
+    paired = r.random() < 0.75
+    first, second = r.sample(kinds, 2)
+    c1, c2 = r.sample(list(COLORS), 2)
+    pal = [(242,243,238), COLORS[c1], COLORS[c2], (75,54,43), (120,190,230), (80,150,85), (250,210,80)]
+    out = ['PAL', len(pal), *(v for color in pal for v in color)]
+    def cmd(op, *args): out.extend([op, *args])
+    cmd('LAYER', 0); cmd('RECT', 0, 0, 255, 255, 0)
+    def draw(kind, x, y, s, c):
+        # Local grid (-10..10), scaled to keep all coordinates in bounds.
+        def shape(op, coords, color=c):
+            xy = [round((x if i % 2 == 0 else y) + v*s/10) for i,v in enumerate(coords)]
+            cmd(op, *xy, color)
+        if kind == 'coração':
+            shape('PATH2', [0,9,-20,-5,-7,-15,0,-5,7,-15,20,-5,0,9])
+        elif kind == 'folha':
+            shape('PATH2', [-8,8,-12,-9,3,-12,9,-9,12,3,1,12,-8,8])
+        elif kind == 'nuvem':
+            shape('PATH3', [-9,3,-14,-3,-6,-10,-2,-5,2,-15,12,-9,9,-2,17,8,-14,10,-9,3])
+        elif kind == 'casa':
+            cmd('RECT', x-s, y-s//2, 2*s, s+s//2, c)
+            shape('TRI', [-10,-5,0,-12,10,-5], 3)
+            cmd('RECT', x-s//4, y, max(1,s//2), s, 3)
+            cmd('RECT', x+s//3, y-s//3, max(1,s//3), max(1,s//3), 4)
+        elif kind == 'árvore':
+            cmd('RECT', x-s//5, y, max(1,2*(s//5)), s, 3)
+            shape('PATH3', [-8,2,-15,-8,-4,-13,0,-8,7,-15,14,-5,8,2,5,10,-5,10,-8,2])
+        else:
+            cmd('RECT', x-2,y,4,s,5)
+            for dx,dy in [(0,-1),(1,0),(0,1),(-1,0)]:
+                cmd('CIRCLE',x+dx*s//2,y+dy*s//2,max(1,s//2),c)
+            cmd('CIRCLE',x,y,max(1,s//3),6)
+    def describe(kind, color):
+        feminine = kind != 'coração'
+        adj = {'vermelho':'vermelha','amarelo':'amarela','roxo':'roxa'}.get(color,color) if feminine else color
+        return ('uma' if feminine else 'um') + ' ' + kind + ' ' + adj
+    if paired:
+        relation = r.choice(['à esquerda de','à direita de','acima de','abaixo de'])
+        positions = {'à esquerda de':((62,128),(193,128)), 'à direita de':((193,128),(62,128)), 'acima de':((128,62),(128,193)), 'abaixo de':((128,193),(128,62))}
+        for layer, (kind, (x,y)) in enumerate(zip((first,second),positions[relation]),1):
+            cmd('LAYER',layer); draw(kind,x+r.randint(-4,4),y+r.randint(-4,4),r.randint(20,27),layer)
+        article = 'do' if second=='coração' else 'da'
+        prompt = describe(first,c1)+' '+relation[:-2]+article+' '+describe(second,c2).split(' ',1)[1]
+    else:
+        cmd('LAYER',1); draw(first,128,128,r.randint(25,42),1)
+        prompt=describe(first,c1)+' no centro'
+    out.append('<END>')
+    return {'prompt':prompt, 'drawing':' '.join(map(str,out))}
+
 def parse(tokens):
     if isinstance(tokens,str): tokens=tokens.split()
     i=0
@@ -87,7 +141,9 @@ def render(tokens, size=512):
         elif op=='CIRCLE': tag='circle'; attrs.update(zip(('cx','cy','r'),map(str,a[:-1])))
         elif op=='ELLIPSE': tag='ellipse'; attrs.update(zip(('cx','cy','rx','ry'),map(str,a[:-1])))
         elif op=='TRI': tag='polygon'; attrs['points']=' '.join(f'{a[j]},{a[j+1]}' for j in (0,2,4))
-        else: tag='path'; attrs['d']='M %d %d C %d %d %d %d %d %d Z'%tuple(a[:-1])
+        else:
+            tag='path'; coords=a[:-1]
+            attrs['d']='M %d %d'%tuple(coords[:2])+' '+ ' '.join('C %d %d %d %d %d %d'%tuple(coords[j:j+6]) for j in range(2,len(coords),6))+' Z'
         SubElement(root,tag,attrs)
     return tostring(root,encoding='unicode')
 
