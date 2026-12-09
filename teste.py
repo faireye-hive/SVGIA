@@ -106,6 +106,37 @@ class Test(unittest.TestCase):
                 self.assertEqual(eye_ids[0],eye_ids[1])
                 ids_by_style.append(eye_ids[0])
             self.assertEqual(len(set(ids_by_style)),3)
+    def test_rig(self):
+        from rig import Rig, POSES, LIMITS
+        ns={'s':'http://www.w3.org/2000/svg'}
+        for style in STYLES:
+            for seed in range(12):
+                drawing=styled_example(random.Random(seed),COLORS,style)['drawing']
+                rig=Rig(drawing)
+                self.assertEqual(set(rig.joints),set(LIMITS))
+                rest=rig.svg()
+                root=fromstring(rest)
+                upper=root.find(".//s:g[@id='j-ombro-direito']",ns)
+                self.assertIsNotNone(upper.find("s:g[@id='j-cotovelo-direito']",ns))
+                leg=root.find(".//s:g[@id='j-quadril-esquerdo']",ns)
+                self.assertIsNotNone(leg.find("s:g[@id='j-joelho-esquerdo']",ns))
+                ids=[node.get('id') for node in root.iter() if node.get('id')]
+                self.assertEqual(len(ids),len(set(ids)))
+                for pose in POSES.values():
+                    rig.set_pose(pose)
+                    fromstring(rig.svg())
+                self.assertNotEqual(rest,rig.svg())
+                self.assertEqual(rest,rig.set_pose({}).svg())
+                rig.set_pose({'cotovelo-direito':40},(12,-8))
+                moved=fromstring(rig.svg())
+                self.assertIn('rotate(40 ',moved.find(".//s:g[@id='j-cotovelo-direito']",ns).get('transform'))
+                self.assertTrue(moved.find(".//s:g[@id='g-personagem']",ns).get('transform').startswith('translate(12 -8)'))
+                before=rig.svg()
+                for invalid in [{'inexistente':5},{'cabeca':46},{'cabeca':float('nan')}]:
+                    with self.assertRaises(ValueError): rig.set_pose(invalid)
+                    self.assertEqual(before,rig.svg())
+        with self.assertRaises(ValueError): Rig('PAL 1 0 0 0 CIRCLE 50 50 20 0 <END>')
+        with self.assertRaises(ValueError): Rig(character_example(random.Random(1),COLORS,compact=False)['drawing'])
     def test_invalid_groups(self):
         for suffix in ['PART 1 <END>', 'PART 0 <END>', 'ENDPART <END>',
                        'PART 0 LAYER 1 ENDPART <END>',

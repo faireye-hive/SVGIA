@@ -1,4 +1,4 @@
-# SVGIA 0.5 — experimento de texto para desenho vetorial
+# SVGIA 0.6 — experimento de texto para desenho vetorial
 
 Protótipo Python: um Transformer causal aprende uma linguagem de desenho em vez de gerar pixels. O renderizador é independente e não usa PyTorch. O modelo padrão tem aproximadamente 9,1 milhões de parâmetros. Não há pesos treinados distribuídos. O dataset é sintético, com onze categorias simples, composição de dois objetos e personagens cartoon articuláveis; não é um gerador de arte/anime geral.
 
@@ -139,3 +139,18 @@ python gerar.py 'um personagem estilo anime com cabelo azul longo e olhos verdes
 ```
 
 O script estilos.py renderiza os três estilos com a mesma seed, sem PyTorch. --style seleciona um único estilo no dataset. Os testes verificam vocabulário, orçamento de contexto, IDs anatômicos, paleta e distinção das geometrias dos olhos. A próxima etapa é rig com pivôs locais e articulações, ainda não implementado.
+
+## SVGIA 0.6.0 — rigging 2D
+
+O módulo rig.py transforma desenhos compactos de um personagem compatível em um esqueleto rígido de dez articulações: raiz, cabeça, dois ombros, cotovelos, quadris e joelhos. Os grupos filhos herdam a transformação do pai; a rotação do cotovelo não altera o ombro. A posição e escala originais dos componentes são mantidas. As silhuetas dos braços e pernas são substituídas por segmentos vetoriais articulados no SVG rigado; o desenho fonte fica intacto. Não é deformação de malha nem cinemática inversa. Os pivôs são locais ao grupo SVG correspondente, não todos em coordenadas globais.
+
+```bash
+git pull
+python teste.py
+python rig.py --style anime --out rig-demo
+xdg-open rig-demo/aceno.svg
+python rig.py --style chibi --out rig-chibi --angle ombro-direito=-60 --angle cotovelo-direito=-45
+xdg-open rig-chibi/personalizado.svg
+```
+
+O diretório contém original.svg, repouso.svg, aceno.svg, passo.svg, drawing.txt e rig.json (pivôs, limites e IDs). Opcionalmente, use --drawing resultado.txt de gerar.py. O rig exige cabeça compacta conhecida e um componente compacto de braço/perna por membro, rejeitando desenhos incompletos ou incompatíveis. Nem todo resultado da IA será rigável. O comando set_pose recebe ângulos absolutos relativos à pose original em graus e translação opcional da raiz; não acumula transformações. Não usa PyTorch, não modifica o vocabulário nem o dataset, e mantém os checkpoints 0.5 compatíveis. A IA ainda não prevê movimento. As poses são manuais; interpolação, sequências temporais e treino de movimento serão etapas futuras.
