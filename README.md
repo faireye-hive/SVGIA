@@ -1,4 +1,4 @@
-# SVGIA 0.6 — experimento de texto para desenho vetorial
+# SVGIA 0.7 — experimento de texto para desenho vetorial
 
 Protótipo Python: um Transformer causal aprende uma linguagem de desenho em vez de gerar pixels. O renderizador é independente e não usa PyTorch. O modelo padrão tem aproximadamente 9,1 milhões de parâmetros. Não há pesos treinados distribuídos. O dataset é sintético, com onze categorias simples, composição de dois objetos e personagens cartoon articuláveis; não é um gerador de arte/anime geral.
 
@@ -154,3 +154,32 @@ xdg-open rig-chibi/personalizado.svg
 ```
 
 O diretório contém original.svg, repouso.svg, aceno.svg, passo.svg, drawing.txt e rig.json (pivôs, limites e IDs). Opcionalmente, use --drawing resultado.txt de gerar.py. O rig exige cabeça compacta conhecida e um componente compacto de braço/perna por membro, rejeitando desenhos incompletos ou incompatíveis. Nem todo resultado da IA será rigável. O comando set_pose recebe ângulos absolutos relativos à pose original em graus e translação opcional da raiz; não acumula transformações. Não usa PyTorch, não modifica o vocabulário nem o dataset, e mantém os checkpoints 0.5 compatíveis. A IA ainda não prevê movimento. As poses são manuais; interpolação, sequências temporais e treino de movimento serão etapas futuras.
+
+## SVGIA 0.7.0 — Motion
+
+Modelo de movimento separado do modelo Image: MLP pequeno (bag-of-words PT-BR, duas camadas ocultas de 128), regressão de duração e 9 quadros-chave uniformes; cada quadro contém 10 ângulos e 2 coordenadas de translação. Não prevê pixels, não é um LLM e não compreende ações arbitrárias. O currículo sintético inclui acenar, caminhar, correr, pular, dançar e inclinar a cabeça, com lado, velocidade e pequenas variações. As poses são procedurais, não captura de movimento. O modelo aprende aproximações médias; não há garantia de naturalidade, contato com o solo, equilíbrio ou generalização. Use um personagem com braços neutros para melhor correspondência às poses. O rig mantém as limitações 0.6.
+
+Demonstração sem rede neural, usando apenas biblioteca padrão:
+
+```bash
+git pull
+python teste.py
+python motion.py --demo acenar --style anime --svg aceno.svg --loop
+xdg-open aceno.svg
+python motion.py --demo caminhar --svg caminhada.svg --frames quadros --fps 24
+```
+
+SVG animado usa SMIL, compatível com navegadores modernos; alguns visualizadores estáticos não reproduzem a animação. O exportador de quadros escreve SVGs individuais incluindo os extremos. A interpolação linear é determinística; loop pode ter salto quando início/fim diferem. Não usa cinemática inversa.
+
+Treino CPU e inferência neural:
+
+```bash
+python motion.py --count 10000 --out data/motion.jsonl --seed 42
+python motion.py --count 1000 --out data/motion-val.jsonl --seed 43
+python motion_model.py train --steps 2000 --batch 64 --threads 4 --validation data/motion-val.jsonl
+python motion_model.py infer "acenar devagar para a direita" --out motion.json
+python motion.py --clip motion.json --style anime --svg animacao-ia.svg
+xdg-open animacao-ia.svg
+```
+
+A validação usa novas amostras do mesmo gerador, não uma divisão de ações inéditas. A saída é validada e limitada aos intervalos do rig. Para usar um personagem gerado anteriormente, adicione --drawing resultado.txt à última chamada; desenhos incompatíveis são rejeitados. Checkpoints Image 0.5/0.6 continuam compatíveis, sem mudança no vocabulário. O checkpoint Motion é independente, salvo a cada 100 passos; --resume usa --steps como total. Não há pesos publicados. A próxima versão integra geração de personagem e movimento em um pipeline único a partir do texto.

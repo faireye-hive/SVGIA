@@ -137,6 +137,33 @@ class Test(unittest.TestCase):
                     self.assertEqual(before,rig.svg())
         with self.assertRaises(ValueError): Rig('PAL 1 0 0 0 CIRCLE 50 50 20 0 <END>')
         with self.assertRaises(ValueError): Rig(character_example(random.Random(1),COLORS,compact=False)['drawing'])
+    def test_motion(self):
+        from motion import ACTIONS, JOINTS, FRAMES, DIM, sample, validate, interpolate, animate_svg, write_frames
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        ns={'s':'http://www.w3.org/2000/svg'}
+        drawing=styled_example(random.Random(1),COLORS,'anime',neutral_arms=True)['drawing']
+        for action in ACTIONS:
+            for seed in range(20):
+                clip=sample(random.Random(seed),action)['clip']
+                self.assertEqual(len(clip['frames']),FRAMES)
+                self.assertEqual(len(clip['frames'][0]),DIM)
+                for i in range(FRAMES):
+                    angles,xy=interpolate(clip,clip['duration']*i/(FRAMES-1))
+                    for a,b in zip(list(angles.values())+list(xy),clip['frames'][i]):
+                        self.assertAlmostEqual(a,b)
+                root=fromstring(animate_svg(drawing,clip))
+                anim=root.findall('.//s:animateTransform',ns)
+                self.assertEqual(len(anim),len(JOINTS)+1)
+                self.assertTrue(all(len(n.get('values').split(';'))==FRAMES for n in anim))
+        clip=sample(random.Random(42),'acenar')['clip']
+        with TemporaryDirectory() as folder:
+            count=write_frames(drawing,clip,folder,4)
+            self.assertEqual(len(list(Path(folder).glob('*.svg'))),count)
+        for bad in [{'duration':float('nan'),'frames':clip['frames']},
+                    {'duration':1,'frames':[[0]*DIM]*2},
+                    {'duration':1,'frames':[[999]*DIM]*FRAMES}]:
+            with self.assertRaises(ValueError): validate(bad)
     def test_invalid_groups(self):
         for suffix in ['PART 1 <END>', 'PART 0 <END>', 'ENDPART <END>',
                        'PART 0 LAYER 1 ENDPART <END>',
