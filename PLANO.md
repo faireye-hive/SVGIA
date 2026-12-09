@@ -2,11 +2,10 @@
 
 ## Estado da versão
 
-- **Versão publicada:** 0.9.0 — quantização e otimização CPU.
-- **Próxima versão em preparação:** 0.9.1 — exportação ONNX e ponto de integração Kotlin para Android.
+- **Versão publicada:** 0.9.1 — preparação de inferência Android com ONNX.
+- **Versão anterior:** 0.9.0 — quantização e otimização CPU, commit `fd2e195`, tag `v0.9.0`.
 - **Base verificada:** `main` em `f1792a7fa89ff984a5c96186be7a71a359411f7d` (SVGIA 0.8.0).
-- **Estado da 0.9.0:** publicada em `main`; commit `fd2e195` e tag `v0.9.0` apontando para esse commit. O commit `ec5e126` registra a publicação.
-- **Estado da 0.9.1:** exportação dinâmica validada em CPU desktop com ONNX Runtime; suíte com 16 testes passa. Android SDK, APK e aparelho ainda não foram validados.
+- **Estado da 0.9.1:** publicada em `main`; commit `c5a796e` e tag `v0.9.1`. Exportação dinâmica validada em CPU desktop com ONNX Runtime e suíte com 16 testes passando. Android SDK, APK e aparelho ainda não foram validados.
 - **Pesos publicados:** nenhum. Os checkpoints usados na validação são temporários e não foram adicionados ao Git.
 
 ## Concluído em 0.9.0
