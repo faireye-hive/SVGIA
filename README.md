@@ -248,3 +248,16 @@ Próximas etapas: reduzir o pico de RSS no carregamento, executar testes de quan
 Foram executados 15 testes cumulativos para as gramáticas e pipelines 0.1–0.8, cache, INT8 e pipeline de demo. Também foi feito smoke train/inference Image e Motion em datasets sintéticos pequenos, avaliação held-out de 16 amostras para cada modelo e renderização do pipeline demo. Esses treinos de três passos não são modelos utilizáveis; não há pesos treinados distribuídos. Histórico de medições e comandos reproduzíveis ficam documentados aqui; os diretórios de dados/checkpoints permanecem locais e ignorados pelo Git.
 
 O estado atual e as pendências priorizadas estão em [PLANO.md](PLANO.md).
+
+## SVGIA 0.9.1 — preparação de inferência Android
+
+`exportar_onnx.py` exporta checkpoints Image float para ONNX opset 17 com comprimento de sequência variável e valida logits no ONNX Runtime CPU. O código Kotlin em `android/SvgiaImageSession.kt` carrega o modelo via ONNX Runtime Android e recebe IDs do vocabulário para retornar os logits do token final. A integração deve começar pelo CPU. O estado KV do Python não foi exportado, portanto cada chamada Android reprocessa o prefixo completo.
+
+```bash
+.venv/bin/python -m pip install --no-cache-dir onnx==1.17.0
+.venv/bin/python exportar_onnx.py --model checkpoints/modelo-v05.pt --out /tmp/svgia-image.onnx
+```
+
+Copie o ONNX gerado para `app/src/main/assets/` do aplicativo Android hospedeiro e siga [`android/README.md`](android/README.md) para dependência e exemplo Kotlin. O manifesto ao lado do modelo guarda o vocabulário, o contexto e os nomes/tipos dos tensores. Exportação e equivalência foram testadas em PyTorch 2.6.0 e ONNX Runtime 1.21.0 para prefixos de 1, 4 e 7 tokens.
+
+Esse passo cobre execução do modelo e logits no Android. O aplicativo ainda precisa portar tokenização PT-BR, gramática de geração e renderização SVG. APK, aparelho Android, NNAPI e quantização móvel ainda não foram testados. A preparação de Android não altera o modelo Motion.

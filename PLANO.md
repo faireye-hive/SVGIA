@@ -2,9 +2,11 @@
 
 ## Estado da versão
 
-- **Versão preparada:** 0.9.0 — quantização e otimização CPU.
+- **Versão publicada:** 0.9.0 — quantização e otimização CPU.
+- **Próxima versão em preparação:** 0.9.1 — exportação ONNX e ponto de integração Kotlin para Android.
 - **Base verificada:** `main` em `f1792a7fa89ff984a5c96186be7a71a359411f7d` (SVGIA 0.8.0).
-- **Estado do código:** publicado em `main`; commit da versão `fd2e195` e tag `v0.9.0` apontando para esse commit. O commit de registro deste estado vem logo após a tag.
+- **Estado da 0.9.0:** publicada em `main`; commit `fd2e195` e tag `v0.9.0` apontando para esse commit. O commit `ec5e126` registra a publicação.
+- **Estado da 0.9.1:** exportação dinâmica validada em CPU desktop com ONNX Runtime; suíte com 16 testes passa. Android SDK, APK e aparelho ainda não foram validados.
 - **Pesos publicados:** nenhum. Os checkpoints usados na validação são temporários e não foram adicionados ao Git.
 
 ## Concluído em 0.9.0
@@ -25,3 +27,10 @@
 5. **INT4:** avaliar backend e esquema de quantização para embeddings, MHA e lineares; manter adiado até haver equivalência e teste CPU/Android reproduzíveis.
 
 Motion continua um modelo separado e independente nesta versão. Não há conversão ou quantização Motion em 0.9.0.
+
+## Preparação Android 0.9.1
+
+- Exportador ONNX float32 opset 17 com sequência dinâmica e manifesto de vocabulário/contexto.
+- Comparação PyTorch/ONNX Runtime para prefixos de 1, 4 e 7 tokens.
+- Exemplo Kotlin para abrir o artefato Android e obter logits do último token, com número configurável de threads CPU.
+- Cache KV não exportado. NNAPI, INT8/INT4 móvel, geração completa do SVG e execução em dispositivo permanecem pendentes.

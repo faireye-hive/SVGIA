@@ -52,6 +52,27 @@ class Test(unittest.TestCase):
             drawing=generate(loaded,prompt)
             fromstring(render(drawing))
 
+    def test_onnx_export_dynamic_sequence(self):
+        import torch
+        try:
+            import onnx, onnxruntime
+        except ImportError:
+            self.skipTest('ONNX e ONNX Runtime são opcionais')
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from modelo import Model
+        from exportar_onnx import export_model
+        from vetor import VOCAB
+        torch.manual_seed(204)
+        model=Model(dim=24,layers=1,heads=4,context=32).eval()
+        with TemporaryDirectory() as folder:
+            source=Path(folder)/'float.pt'; output=Path(folder)/'image.onnx'
+            torch.save({'config':model.config,'vocab':VOCAB,'model':model.state_dict()},source)
+            result=export_model(source,output,opset=17)
+            self.assertTrue(result['runtime_equivalence_checked'])
+            self.assertTrue(output.is_file())
+            self.assertTrue(output.with_suffix('.manifest.json').is_file())
+
     def test_version_regressions_01_to_08(self):
         # Cumulative compatibility checks for published grammar and modules.
         fixtures=[
