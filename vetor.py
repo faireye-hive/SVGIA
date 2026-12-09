@@ -1,6 +1,7 @@
 """Compact vector protocol, synthetic examples and safe SVG renderer."""
 import random, re, json, argparse
 from anatomia import character_example
+from componentes import COMP_COUNT, add_component
 from pathlib import Path
 from xml.etree.ElementTree import Element, SubElement, tostring
 
@@ -9,12 +10,12 @@ NUMS = [str(i) for i in range(256)]
 ARITY = {'RECT':5, 'CIRCLE':4, 'ELLIPSE':5, 'TRI':7, 'CURVE':9}
 COLORS = {'vermelho':(220,55,65), 'azul':(65,120,220), 'verde':(55,155,95), 'amarelo':(245,200,65), 'roxo':(145,85,190), 'laranja':(235,130,50), 'rosa':(235,130,175), 'marrom':(135,85,55)}
 WORDS = ['um','uma','círculo','quadrado','triângulo','casa','árvore','flor','gato','paisagem','com','e','à','esquerda','direita','centro','no','uma','vermelha','azul','verde','amarela','roxa','laranja','rosa','marrom'] + list(COLORS)
-ARITY.update(PATH2=15, PATH3=21)
+ARITY.update(PATH2=15, PATH3=21, COMP=8)
 VOCAB = list(dict.fromkeys(SPECIAL+NUMS+WORDS+['PATH2','PATH3','coração','folha','nuvem','de','do','da','lado','acima','abaixo']))
 # Group roles are fixed, unique within one scene, and nested by anatomy.
 PART_NAMES = ('personagem','cabeca','cabelo','olho-esquerdo','olho-direito','boca','tronco','braco-esquerdo','braco-direito','perna-esquerda','perna-direita')
 PART_PARENTS = (None,0,1,1,1,1,0,0,0,0,0)
-VOCAB += ['PART','ENDPART','personagem','cabelo','camisa','braços','levantados','abaixados','sorrindo','sério']
+VOCAB += ['PART','ENDPART','personagem','cabelo','camisa','braços','levantados','abaixados','sorrindo','sério','COMP']
 STOI = {s:i for i,s in enumerate(VOCAB)}
 
 def allowed_parts(stack, used):
@@ -118,7 +119,7 @@ def example_v02(r):
 
 def example(r):
     if r.random()<0.35:
-        return character_example(r,COLORS)
+        return character_example(r,COLORS,compact=r.random()<0.8)
     return example_v02(r)
 
 def parse_scene(tokens):
@@ -151,7 +152,10 @@ def parse_scene(tokens):
             if not stack: raise ValueError('ENDPART sem PART')
             stack.pop(); continue
         if op not in ARITY or len(objects)>=64: raise ValueError('comando inválido ou excesso de formas')
-        args=[num() for _ in range(ARITY[op]-1)]+[num(0,n-1)]
+        if op=='COMP':
+            args=[num(0,COMP_COUNT-1),num(),num(),num(1,64),num(1,64),num(),num(0,n-1),num(0,n-1)]
+        else:
+            args=[num() for _ in range(ARITY[op]-1)]+[num(0,n-1)]
         paths[len(objects)]=tuple(stack)
         objects.append((layer,len(objects),op,args))
     if i!=len(tokens): raise ValueError('dados após END')
@@ -160,6 +164,17 @@ def parse_scene(tokens):
 def parse(tokens):
     palette,objects,_=parse_scene(tokens)
     return palette,objects
+
+def add_primitive(parent,op,coords,attrs):
+    a=coords
+    if op=='RECT': tag='rect'; attrs.update(zip(('x','y','width','height'),map(str,a)))
+    elif op=='CIRCLE': tag='circle'; attrs.update(zip(('cx','cy','r'),map(str,a)))
+    elif op=='ELLIPSE': tag='ellipse'; attrs.update(zip(('cx','cy','rx','ry'),map(str,a)))
+    elif op=='TRI': tag='polygon'; attrs['points']=' '.join(f'{a[j]},{a[j+1]}' for j in (0,2,4))
+    else:
+        tag='path'
+        attrs['d']='M %d %d'%tuple(a[:2])+' '+' '.join('C %d %d %d %d %d %d'%tuple(a[j:j+6]) for j in range(2,len(a),6))+' Z'
+    SubElement(parent,tag,attrs)
 
 def render(tokens, size=512):
     if not 1<=size<=8192: raise ValueError('resolução inválida')
@@ -173,23 +188,20 @@ def render(tokens, size=512):
                 groups[role]=SubElement(parent,'g',{'id':'g-'+PART_NAMES[role]})
             parent=groups[role]
         attrs={'id':f'o{idx:03}', 'fill':'#%02x%02x%02x'%palette[a[-1]]}
-        if op=='RECT': tag='rect'; attrs.update(zip(('x','y','width','height'),map(str,a[:-1])))
-        elif op=='CIRCLE': tag='circle'; attrs.update(zip(('cx','cy','r'),map(str,a[:-1])))
-        elif op=='ELLIPSE': tag='ellipse'; attrs.update(zip(('cx','cy','rx','ry'),map(str,a[:-1])))
-        elif op=='TRI': tag='polygon'; attrs['points']=' '.join(f'{a[j]},{a[j+1]}' for j in (0,2,4))
+        if op=='COMP':
+            add_component(parent,attrs,a,palette,add_primitive)
         else:
-            tag='path'; coords=a[:-1]
-            attrs['d']='M %d %d'%tuple(coords[:2])+' '+ ' '.join('C %d %d %d %d %d %d'%tuple(coords[j:j+6]) for j in range(2,len(coords),6))+' Z'
-        SubElement(parent,tag,attrs)
+            add_primitive(parent,op,a[:-1],attrs)
     return tostring(root,encoding='unicode')
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--count',type=int,default=10000); p.add_argument('--seed',type=int,default=42); p.add_argument('--out',default='data/train.jsonl'); p.add_argument('--preview',default='exemplo.svg'); p.add_argument('--characters-only',action='store_true'); a=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument('--count',type=int,default=10000); p.add_argument('--seed',type=int,default=42); p.add_argument('--out',default='data/train.jsonl'); p.add_argument('--preview',default='exemplo.svg'); p.add_argument('--characters-only',action='store_true'); p.add_argument('--raw-characters',action='store_true'); a=p.parse_args()
+    if a.raw_characters and not a.characters_only: p.error('--raw-characters requer --characters-only')
     if a.count<1: p.error('--count deve ser positivo')
     r=random.Random(a.seed); path=Path(a.out); path.parent.mkdir(parents=True,exist_ok=True)
     with path.open('w',encoding='utf8') as f:
         for i in range(a.count):
-            e=character_example(r,COLORS) if a.characters_only else example(r); f.write(json.dumps(e,ensure_ascii=False)+'\n')
+            e=character_example(r,COLORS,compact=not a.raw_characters) if a.characters_only else example(r); f.write(json.dumps(e,ensure_ascii=False)+'\n')
             if i==0: Path(a.preview).write_text(render(e['drawing']),encoding='utf8')
     print(f'{a.count} exemplos em {path}; amostra em {a.preview}')
 if __name__=='__main__': main()

@@ -2,6 +2,8 @@ import unittest, random
 from xml.etree.ElementTree import fromstring
 from vetor import example, render, parse, encode, STOI, COLORS, PART_NAMES, parse_scene
 from anatomia import character_example
+from componentes import COMP_COUNT, translated
+from comparar import compare
 
 class Test(unittest.TestCase):
     def test_dataset(self):
@@ -45,6 +47,39 @@ class Test(unittest.TestCase):
             self.assertTrue(all('g-'+name in ids for name in PART_NAMES))
             palette,objects,paths=parse_scene(e['drawing'])
             self.assertEqual(len(paths),len(objects))
+    def test_components(self):
+        for seed in range(100):
+            a=character_example(random.Random(seed),COLORS,compact=False)
+            b=character_example(random.Random(seed),COLORS,compact=True)
+            self.assertEqual(a['prompt'],b['prompt'])
+            pa,oa,ga=parse_scene(a['drawing'])
+            pb,ob,gb=parse_scene(b['drawing'])
+            self.assertEqual(pa,pb)
+            def expanded(objects,groups):
+                items=[]
+                for layer,idx,op,args in objects:
+                    if op=='COMP':
+                        kind,x,y,sx,sy,rot,c1,c2=args
+                        self.assertEqual((sx,sy,rot),(16,16,0))
+                        for kind2,vals in translated(kind,x,y,c1,c2):
+                            items.append((layer,groups[idx],kind2,vals))
+                    else: items.append((layer,groups[idx],op,args))
+                return items
+            self.assertEqual(expanded(oa,ga),expanded(ob,gb))
+            self.assertLess(len(b['drawing'].split()),len(a['drawing'].split()))
+            fromstring(render(b['drawing']))
+        raw,compact=compare(100)
+        self.assertLess(compact,raw)
+    def test_component_bounds(self):
+        prefix='PAL 2 255 255 255 0 0 0 COMP '
+        for args in [f'{COMP_COUNT} 128 128 16 16 0 0 1','0 128 128 0 16 0 0 1',
+                     '0 128 128 16 65 0 0 1','0 128 128 16 16 0 2 1',
+                     '0 128 128 16 16 0 0 2']:
+            with self.assertRaises(ValueError): parse(prefix+args+' <END>')
+        root=fromstring(render(prefix+'0 128 128 32 8 64 0 1 <END>'))
+        node=list(root)[0]
+        self.assertEqual(node.attrib['transform'],'translate(128 128) rotate(90) scale(2 0.5)')
+        self.assertEqual(len(node),2)
     def test_invalid_groups(self):
         for suffix in ['PART 1 <END>', 'PART 0 <END>', 'ENDPART <END>',
                        'PART 0 LAYER 1 ENDPART <END>',

@@ -3,6 +3,7 @@ from pathlib import Path
 import torch
 from modelo import Model
 from vetor import STOI, VOCAB, ARITY, encode, render, allowed_parts
+from componentes import COMP_COUNT
 
 @torch.no_grad()
 def generate(model,prompt,temp=0.0):
@@ -37,8 +38,15 @@ def generate(model,prompt,temp=0.0):
         if op=='PART':
             role=int(choose(parts)); stack.append(role); used.add(role); continue
         if op=='ENDPART': stack.pop(); continue
-        for _ in range(ARITY[op]-1): choose(range(256))
-        choose(range(n)); count+=1
+        if op=='COMP':
+            choose(range(COMP_COUNT))
+            choose(range(256)); choose(range(256))
+            choose(range(1,65)); choose(range(1,65))
+            choose(range(256)); choose(range(n)); choose(range(n))
+        else:
+            for _ in range(ARITY[op]-1): choose(range(256))
+            choose(range(n))
+        count+=1
 
 def main():
     p=argparse.ArgumentParser(); p.add_argument('prompt'); p.add_argument('--model',default='checkpoints/modelo.pt'); p.add_argument('--out',default='resultado.svg'); p.add_argument('--size',type=int,default=512); p.add_argument('--temperature',type=float,default=0); p.add_argument('--seed',type=int,default=42); p.add_argument('--threads',type=int,default=6); a=p.parse_args()

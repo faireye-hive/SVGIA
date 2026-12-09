@@ -1,4 +1,4 @@
-# SVGIA 0.3 — experimento de texto para desenho vetorial
+# SVGIA 0.4 — experimento de texto para desenho vetorial
 
 Protótipo Python: um Transformer causal aprende uma linguagem de desenho em vez de gerar pixels. O renderizador é independente e não usa PyTorch. O modelo padrão tem aproximadamente 9,1 milhões de parâmetros. Não há pesos treinados distribuídos. O dataset é sintético, com onze categorias simples, composição de dois objetos e personagens cartoon articuláveis; não é um gerador de arte/anime geral.
 
@@ -101,3 +101,22 @@ python gerar.py 'um personagem com cabelo azul e camisa verde com braços levant
 ```
 
 A amostra personagem.svg é sintética, não saída de IA treinada. A máscara de inferência restringe hierarquia e fechamento dos grupos; não garante anatomia ou cumprimento do prompt. Os testes cobrem a estrutura, os IDs, rejeição de grupos inválidos e o orçamento de contexto. Próximo passo: componentes reutilizáveis e transformações locais.
+
+## SVGIA 0.4.0 — componentes reutilizáveis
+
+`COMP id x y sx sy rot c1 c2` usa 9 tokens (comando + oito argumentos). Biblioteca local de 11 componentes: olhos, cabelo, sorriso, boca neutra, braços em duas poses, pernas, tronco e cabeça. x/y são âncora (0–255); sx/sy são escalas independentes de 1–64 (16 = tamanho original); rot é 0–255, mapeado para 0–360 graus (64 = 90°); c1/c2 são índices da paleta. Os IDs são fixos na ordem definida em componentes.py. As formas continuam vetoriais e ficam em grupos SVG transformáveis. Nenhuma instrução arbitrária, URL externa ou código SVG livre é executado.
+
+O dataset mantém cerca de 65% do currículo 0.2 e 35% de personagens; entre personagens, 80% usam componentes e 20% coordenadas livres. Os exemplos compactos atuais usam escala 16 e rotação 0 para garantir equivalência com o desenho livre; treinar variações contínuas dessas transformações ainda é trabalho futuro. A gramática valida todos os limites também na inferência. O protocolo antigo continua renderizável. Checkpoints antigos não são diretamente compatíveis com o token COMP adicionado; use outro arquivo.
+
+```bash
+git pull
+python teste.py
+python comparar.py --count 1000
+python vetor.py --count 20 --characters-only --out data/demo-v04.jsonl --preview personagem-v04.svg
+xdg-open personagem-v04.svg
+python vetor.py --count 20000 --out data/train-v04.jsonl --preview exemplo-v04.svg
+python treinar.py --data data/train-v04.jsonl --dim 192 --layers 3 --heads 4 --steps 4000 --batch 4 --threads 4 --out checkpoints/modelo-v04.pt
+python gerar.py 'um personagem com cabelo azul e camisa verde com braços levantados sorrindo' --model checkpoints/modelo-v04.pt --out personagem-ia.svg
+```
+
+Para comparar dados sem componentes, use --characters-only --raw-characters com a mesma seed e outro --out/--preview. comparar.py mede tokens de desenhos equivalentes, não latência nem RAM. Os testes verificam equivalência de coordenadas para componentes sem transformação, limites de argumentos, IDs e SVG. A qualidade neural permanece não medida; ainda não há pesos treinados. Próxima etapa: mais variações visuais de personagens (anime/cartoon) e avaliação de generalização.
