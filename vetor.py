@@ -1,6 +1,7 @@
 """Compact vector protocol, synthetic examples and safe SVG renderer."""
 import random, re, json, argparse
 from anatomia import character_example
+from estilos import STYLES, styled_example
 from componentes import COMP_COUNT, add_component
 from pathlib import Path
 from xml.etree.ElementTree import Element, SubElement, tostring
@@ -16,6 +17,7 @@ VOCAB = list(dict.fromkeys(SPECIAL+NUMS+WORDS+['PATH2','PATH3','coração','folh
 PART_NAMES = ('personagem','cabeca','cabelo','olho-esquerdo','olho-direito','boca','tronco','braco-esquerdo','braco-direito','perna-esquerda','perna-direita')
 PART_PARENTS = (None,0,1,1,1,1,0,0,0,0,0)
 VOCAB += ['PART','ENDPART','personagem','cabelo','camisa','braços','levantados','abaixados','sorrindo','sério','COMP']
+VOCAB += ['estilo','cartoon','chibi','anime','curto','longo','espetado','olhos','vermelhos','azuis','verdes','amarelos','roxos','marrons']
 STOI = {s:i for i,s in enumerate(VOCAB)}
 
 def allowed_parts(stack, used):
@@ -118,8 +120,9 @@ def example_v02(r):
     return {'prompt':prompt, 'drawing':' '.join(map(str,out))}
 
 def example(r):
-    if r.random()<0.35:
-        return character_example(r,COLORS,compact=r.random()<0.8)
+    draw=r.random()
+    if draw<0.40: return styled_example(r,COLORS)
+    if draw<0.60: return character_example(r,COLORS,compact=r.random()<0.8)
     return example_v02(r)
 
 def parse_scene(tokens):
@@ -195,13 +198,14 @@ def render(tokens, size=512):
     return tostring(root,encoding='unicode')
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--count',type=int,default=10000); p.add_argument('--seed',type=int,default=42); p.add_argument('--out',default='data/train.jsonl'); p.add_argument('--preview',default='exemplo.svg'); p.add_argument('--characters-only',action='store_true'); p.add_argument('--raw-characters',action='store_true'); a=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument('--count',type=int,default=10000); p.add_argument('--seed',type=int,default=42); p.add_argument('--out',default='data/train.jsonl'); p.add_argument('--preview',default='exemplo.svg'); p.add_argument('--characters-only',action='store_true'); p.add_argument('--raw-characters',action='store_true'); p.add_argument('--style',choices=STYLES); a=p.parse_args()
+    if a.style and a.raw_characters: p.error('--style não suporta --raw-characters')
     if a.raw_characters and not a.characters_only: p.error('--raw-characters requer --characters-only')
     if a.count<1: p.error('--count deve ser positivo')
     r=random.Random(a.seed); path=Path(a.out); path.parent.mkdir(parents=True,exist_ok=True)
     with path.open('w',encoding='utf8') as f:
         for i in range(a.count):
-            e=character_example(r,COLORS,compact=not a.raw_characters) if a.characters_only else example(r); f.write(json.dumps(e,ensure_ascii=False)+'\n')
+            e=styled_example(r,COLORS,a.style) if a.style else character_example(r,COLORS,compact=not a.raw_characters) if a.characters_only else example(r); f.write(json.dumps(e,ensure_ascii=False)+'\n')
             if i==0: Path(a.preview).write_text(render(e['drawing']),encoding='utf8')
     print(f'{a.count} exemplos em {path}; amostra em {a.preview}')
 if __name__=='__main__': main()

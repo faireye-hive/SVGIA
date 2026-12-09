@@ -4,6 +4,8 @@ from vetor import example, render, parse, encode, STOI, COLORS, PART_NAMES, pars
 from anatomia import character_example
 from componentes import COMP_COUNT, translated
 from comparar import compare
+from estilos import STYLES, styled_example
+from componentes import TEMPLATES, NAMES
 
 class Test(unittest.TestCase):
     def test_dataset(self):
@@ -80,6 +82,28 @@ class Test(unittest.TestCase):
         node=list(root)[0]
         self.assertEqual(node.attrib['transform'],'translate(128 128) rotate(90) scale(2 0.5)')
         self.assertEqual(len(node),2)
+    def test_styles(self):
+        self.assertEqual(len(TEMPLATES),len(NAMES))
+        self.assertEqual(len(TEMPLATES),COMP_COUNT)
+        ns={'s':'http://www.w3.org/2000/svg'}
+        for seed in range(100):
+            ids_by_style=[]
+            for style in STYLES:
+                e=styled_example(random.Random(seed),COLORS,style)
+                self.assertIn('estilo '+style,e['prompt'])
+                self.assertNotIn(STOI['<UNK>'],encode(e['prompt']))
+                self.assertLessEqual(len(encode(e['prompt']))+len(e['drawing'].split())+2,256)
+                pal,objs,paths=parse_scene(e['drawing'])
+                self.assertLessEqual(len(pal),16)
+                root=fromstring(render(e['drawing']))
+                ids=[n.attrib['id'] for n in root.iter() if 'id' in n.attrib]
+                self.assertEqual(len(ids),len(set(ids)))
+                self.assertTrue(all('g-'+name in ids for name in PART_NAMES))
+                eye_ids=[a[0] for layer,idx,op,a in objs if op=='COMP' and paths[idx][-1:] in [(3,),(4,)]]
+                self.assertEqual(len(eye_ids),2)
+                self.assertEqual(eye_ids[0],eye_ids[1])
+                ids_by_style.append(eye_ids[0])
+            self.assertEqual(len(set(ids_by_style)),3)
     def test_invalid_groups(self):
         for suffix in ['PART 1 <END>', 'PART 0 <END>', 'ENDPART <END>',
                        'PART 0 LAYER 1 ENDPART <END>',

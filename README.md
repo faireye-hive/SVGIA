@@ -1,4 +1,4 @@
-# SVGIA 0.4 — experimento de texto para desenho vetorial
+# SVGIA 0.5 — experimento de texto para desenho vetorial
 
 Protótipo Python: um Transformer causal aprende uma linguagem de desenho em vez de gerar pixels. O renderizador é independente e não usa PyTorch. O modelo padrão tem aproximadamente 9,1 milhões de parâmetros. Não há pesos treinados distribuídos. O dataset é sintético, com onze categorias simples, composição de dois objetos e personagens cartoon articuláveis; não é um gerador de arte/anime geral.
 
@@ -120,3 +120,22 @@ python gerar.py 'um personagem com cabelo azul e camisa verde com braços levant
 ```
 
 Para comparar dados sem componentes, use --characters-only --raw-characters com a mesma seed e outro --out/--preview. comparar.py mede tokens de desenhos equivalentes, não latência nem RAM. Os testes verificam equivalência de coordenadas para componentes sem transformação, limites de argumentos, IDs e SVG. A qualidade neural permanece não medida; ainda não há pesos treinados. Próxima etapa: mais variações visuais de personagens (anime/cartoon) e avaliação de generalização.
+
+## SVGIA 0.5.0 — estilos e cel shading
+
+Três estilos procedurais de personagem frontal: cartoon, chibi (cabeça maior e corpo curto) e anime estilizado (rosto com queixo, olhos alongados e proporções mais altas). Cabelo curto, longo ou espetado; cores de cabelo, olhos e roupa; três tons de pele; expressões e braços em duas poses. As formas recebem sombras chapadas e brilhos, sem aumentar a aridade do comando COMP. A biblioteca passa de 11 para 22 componentes (IDs 0–10 preservados); cada componente continua usando apenas 9 tokens. As cores da sombra são computadas pelo gerador do dataset, não pelo renderizador.
+
+Mistura de treinamento: 40% personagens com estilos, 20% personagens do currículo anterior, 40% formas/objetos do currículo 0.2. São exemplos sintéticos, não ilustrações de anime complexas. O contexto continua 256; o vocabulário inclui estilos, cortes de cabelo e cores de olhos. Checkpoints anteriores exigem migração ou novo treino; use nomes separados. O SVG anterior permanece válido. Ainda não há pesos treinados ou medição de qualidade neural.
+
+```bash
+git pull
+python teste.py
+python estilos.py --out previews
+xdg-open previews/anime.svg
+python vetor.py --count 100 --style anime --out data/anime-demo.jsonl --preview anime.svg
+python vetor.py --count 20000 --out data/train-v05.jsonl --preview exemplo-v05.svg
+python treinar.py --data data/train-v05.jsonl --dim 192 --layers 3 --heads 4 --steps 5000 --batch 4 --threads 4 --out checkpoints/modelo-v05.pt
+python gerar.py 'um personagem estilo anime com cabelo azul longo e olhos verdes camisa roxa braços abaixados sorrindo' --model checkpoints/modelo-v05.pt --out anime-ia.svg
+```
+
+O script estilos.py renderiza os três estilos com a mesma seed, sem PyTorch. --style seleciona um único estilo no dataset. Os testes verificam vocabulário, orçamento de contexto, IDs anatômicos, paleta e distinção das geometrias dos olhos. A próxima etapa é rig com pivôs locais e articulações, ainda não implementado.
