@@ -1,6 +1,6 @@
-# SVGIA 0.2 — experimento de texto para desenho vetorial
+# SVGIA 0.3 — experimento de texto para desenho vetorial
 
-Protótipo Python: um Transformer causal aprende uma linguagem de desenho em vez de gerar pixels. O renderizador é independente e não usa PyTorch. O modelo padrão tem aproximadamente 9,1 milhões de parâmetros. Não há pesos treinados distribuídos. O dataset é sintético, com onze categorias simples, posições, cores e composição de dois objetos; não é um gerador de arte/anime geral.
+Protótipo Python: um Transformer causal aprende uma linguagem de desenho em vez de gerar pixels. O renderizador é independente e não usa PyTorch. O modelo padrão tem aproximadamente 9,1 milhões de parâmetros. Não há pesos treinados distribuídos. O dataset é sintético, com onze categorias simples, composição de dois objetos e personagens cartoon articuláveis; não é um gerador de arte/anime geral.
 
 ## Teste no Kubuntu
 
@@ -59,7 +59,7 @@ Demonstração manual de keyframes SVG, independente do modelo. Em uma próxima 
 
 ## Próximos passos
 
-Avaliação com prompts de teste e combinações retidas, anatomia, mais variedade geométrica, grupos hierárquicos e animação. Só depois, medir quantização, RAM e latência no Android.
+Avaliação com prompts de teste e combinações retidas, componentes reutilizáveis, variações anatômicas, rig e animação. Só depois, medir quantização, RAM e latência no Android.
 
 ## Novidades da versão 0.2.0
 
@@ -81,3 +81,23 @@ xdg-open folha-casa.svg
 ```
 
 Retomada: use o mesmo --data e --out com --resume e um valor total maior de --steps. Não há pesos publicados. As formas sintéticas não são arte pronta; as relações espaciais no dataset e a validade da gramática não garantem aderência do modelo treinado ao prompt.
+
+## SVGIA 0.3.0 — personagens e hierarquia
+
+O dataset mistura aproximadamente 35% de personagens sintéticos e 65% do currículo 0.2. São figuras cartoon frontais simples, não anime realista. Varia cabelo, camisa, tom de pele, posição, braços levantados/abaixados e expressão sorrindo/sério. Não há rig animado nem inferência de movimento nesta versão.
+
+Novos comandos: `PART id` abre um grupo, `ENDPART` fecha. O personagem (0) é raiz; cabeça (1) contém cabelo (2), olhos (3/4), boca (5). Tronco (6), braços (7/8), pernas (9/10) são filhos do personagem. IDs de papel não podem se repetir, e LAYER não é permitido dentro de um grupo. O SVG usa IDs como `g-cabeca` e `g-braco-esquerdo`, preservando IDs oNNN das formas. Grupos sem formas não aparecem no SVG. São papéis anatômicos para um único personagem por cena, não IDs universais entre imagens. Coordenadas ainda são absolutas; pivôs, transformações animadas e keyframes virão depois.
+
+O parser antigo continua aceitando desenhos 0.1/0.2. O vocabulário cresce por adição; checkpoints antigos precisam de migração explícita dos embeddings ou novo treinamento. Não sobrescreva os anteriores. O contexto padrão permanece 256.
+
+```bash
+git pull
+python teste.py
+python vetor.py --count 20000 --out data/train-v03.jsonl --preview exemplo-v03.svg
+python vetor.py --count 20 --characters-only --out data/personagens-demo.jsonl --preview personagem.svg
+xdg-open personagem.svg
+python treinar.py --data data/train-v03.jsonl --dim 192 --layers 3 --heads 4 --steps 4000 --batch 4 --threads 4 --out checkpoints/modelo-v03.pt
+python gerar.py 'um personagem com cabelo azul e camisa verde com braços levantados sorrindo' --model checkpoints/modelo-v03.pt --out personagem-ia.svg
+```
+
+A amostra personagem.svg é sintética, não saída de IA treinada. A máscara de inferência restringe hierarquia e fechamento dos grupos; não garante anatomia ou cumprimento do prompt. Os testes cobrem a estrutura, os IDs, rejeição de grupos inválidos e o orçamento de contexto. Próximo passo: componentes reutilizáveis e transformações locais.

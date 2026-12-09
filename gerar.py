@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 import torch
 from modelo import Model
-from vetor import STOI, VOCAB, ARITY, encode, render
+from vetor import STOI, VOCAB, ARITY, encode, render, allowed_parts
 
 @torch.no_grad()
 def generate(model,prompt,temp=0.0):
@@ -19,16 +19,24 @@ def generate(model,prompt,temp=0.0):
     if ctx-len(prefix)<12: raise ValueError('prompt longo demais')
     choose(['PAL']); n=int(choose(range(1,min(16,(ctx-len(prefix)-8)//3)+1)))
     for _ in range(n*3): choose(range(256))
-    count=0; layers=0
+    count=0; layers=0; stack=[]; used=set()
     while True:
         remain=ctx-len(prefix)-len(result)
-        allowed=['<END>'] if count else []
-        if remain>=(3 if count else 8) and layers<16: allowed+=['LAYER']
-        if count<64: allowed += [op for op,arity in ARITY.items() if remain>=arity+2]
+        reserve=1+len(stack) # END plus all open group closures
+        need_shape=0 if count else 5
+        allowed=['<END>'] if count and not stack else []
+        if stack and remain>=reserve+need_shape: allowed+=['ENDPART']
+        if not stack and layers<16 and remain>=2+reserve+need_shape: allowed+=['LAYER']
+        parts=allowed_parts(stack,used)
+        if parts and count<64 and remain>=2+reserve+1+need_shape: allowed+=['PART']
+        if count<64: allowed += [op for op,arity in ARITY.items() if remain>=arity+1+reserve]
         if not allowed: raise ValueError('contexto insuficiente para terminar o desenho')
         op=choose(allowed)
         if op=='<END>': return ' '.join(VOCAB[i] for i in result)
         if op=='LAYER': choose(range(16)); layers+=1; continue
+        if op=='PART':
+            role=int(choose(parts)); stack.append(role); used.add(role); continue
+        if op=='ENDPART': stack.pop(); continue
         for _ in range(ARITY[op]-1): choose(range(256))
         choose(range(n)); count+=1
 

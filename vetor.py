@@ -1,5 +1,6 @@
 """Compact vector protocol, synthetic examples and safe SVG renderer."""
 import random, re, json, argparse
+from anatomia import character_example
 from pathlib import Path
 from xml.etree.ElementTree import Element, SubElement, tostring
 
@@ -10,7 +11,15 @@ COLORS = {'vermelho':(220,55,65), 'azul':(65,120,220), 'verde':(55,155,95), 'ama
 WORDS = ['um','uma','círculo','quadrado','triângulo','casa','árvore','flor','gato','paisagem','com','e','à','esquerda','direita','centro','no','uma','vermelha','azul','verde','amarela','roxa','laranja','rosa','marrom'] + list(COLORS)
 ARITY.update(PATH2=15, PATH3=21)
 VOCAB = list(dict.fromkeys(SPECIAL+NUMS+WORDS+['PATH2','PATH3','coração','folha','nuvem','de','do','da','lado','acima','abaixo']))
+# Group roles are fixed, unique within one scene, and nested by anatomy.
+PART_NAMES = ('personagem','cabeca','cabelo','olho-esquerdo','olho-direito','boca','tronco','braco-esquerdo','braco-direito','perna-esquerda','perna-direita')
+PART_PARENTS = (None,0,1,1,1,1,0,0,0,0,0)
+VOCAB += ['PART','ENDPART','personagem','cabelo','camisa','braços','levantados','abaixados','sorrindo','sério']
 STOI = {s:i for i,s in enumerate(VOCAB)}
+
+def allowed_parts(stack, used):
+    parent=stack[-1] if stack else None
+    return [i for i,p in enumerate(PART_PARENTS) if p==parent and i not in used]
 
 def words(s): return re.findall(r'[^\W\d_]+', s.lower(), flags=re.UNICODE)
 def encode(s): return [STOI.get(w,STOI['<UNK>']) for w in words(s)]
@@ -54,7 +63,7 @@ def example_legacy(r):
     prompt=f'{noun} {kind} {adj} {place}' if kind!='paisagem' else f'uma paisagem com uma casa {adj} {place} e uma árvore'
     return {'prompt':prompt,'drawing':' '.join(map(str,out))}
 
-def example(r):
+def example_v02(r):
     # Keep half the original curriculum; add curved silhouettes and relations.
     if r.random() < 0.5:
         return example_legacy(r)
@@ -107,7 +116,12 @@ def example(r):
     out.append('<END>')
     return {'prompt':prompt, 'drawing':' '.join(map(str,out))}
 
-def parse(tokens):
+def example(r):
+    if r.random()<0.35:
+        return character_example(r,COLORS)
+    return example_v02(r)
+
+def parse_scene(tokens):
     if isinstance(tokens,str): tokens=tokens.split()
     i=0
     def take():
@@ -120,22 +134,44 @@ def parse(tokens):
         return int(t)
     if take()!='PAL': raise ValueError('PAL obrigatório')
     n=num(1,16); palette=[tuple(num() for _ in range(3)) for _ in range(n)]
-    objects=[]; layer=0
+    objects=[]; layer=0; stack=[]; used=set(); paths={}
     while True:
         op=take()
-        if op=='<END>': break
-        if op=='LAYER': layer=num(0,15); continue
+        if op=='<END>':
+            if stack: raise ValueError('grupo não fechado')
+            break
+        if op=='LAYER':
+            if stack: raise ValueError('camada dentro de grupo')
+            layer=num(0,15); continue
+        if op=='PART':
+            role=num(0,len(PART_NAMES)-1)
+            if role not in allowed_parts(stack,used): raise ValueError('hierarquia ou ID de grupo inválido')
+            stack.append(role); used.add(role); continue
+        if op=='ENDPART':
+            if not stack: raise ValueError('ENDPART sem PART')
+            stack.pop(); continue
         if op not in ARITY or len(objects)>=64: raise ValueError('comando inválido ou excesso de formas')
         args=[num() for _ in range(ARITY[op]-1)]+[num(0,n-1)]
+        paths[len(objects)]=tuple(stack)
         objects.append((layer,len(objects),op,args))
     if i!=len(tokens): raise ValueError('dados após END')
+    return palette,objects,paths
+
+def parse(tokens):
+    palette,objects,_=parse_scene(tokens)
     return palette,objects
 
 def render(tokens, size=512):
     if not 1<=size<=8192: raise ValueError('resolução inválida')
-    palette,objects=parse(tokens)
+    palette,objects,paths=parse_scene(tokens)
     root=Element('svg',xmlns='http://www.w3.org/2000/svg',viewBox='0 0 255 255',width=str(size),height=str(size))
+    groups={}
     for layer,idx,op,a in sorted(objects):
+        parent=root
+        for role in paths[idx]:
+            if role not in groups:
+                groups[role]=SubElement(parent,'g',{'id':'g-'+PART_NAMES[role]})
+            parent=groups[role]
         attrs={'id':f'o{idx:03}', 'fill':'#%02x%02x%02x'%palette[a[-1]]}
         if op=='RECT': tag='rect'; attrs.update(zip(('x','y','width','height'),map(str,a[:-1])))
         elif op=='CIRCLE': tag='circle'; attrs.update(zip(('cx','cy','r'),map(str,a[:-1])))
@@ -144,16 +180,16 @@ def render(tokens, size=512):
         else:
             tag='path'; coords=a[:-1]
             attrs['d']='M %d %d'%tuple(coords[:2])+' '+ ' '.join('C %d %d %d %d %d %d'%tuple(coords[j:j+6]) for j in range(2,len(coords),6))+' Z'
-        SubElement(root,tag,attrs)
+        SubElement(parent,tag,attrs)
     return tostring(root,encoding='unicode')
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--count',type=int,default=10000); p.add_argument('--seed',type=int,default=42); p.add_argument('--out',default='data/train.jsonl'); p.add_argument('--preview',default='exemplo.svg'); a=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument('--count',type=int,default=10000); p.add_argument('--seed',type=int,default=42); p.add_argument('--out',default='data/train.jsonl'); p.add_argument('--preview',default='exemplo.svg'); p.add_argument('--characters-only',action='store_true'); a=p.parse_args()
     if a.count<1: p.error('--count deve ser positivo')
     r=random.Random(a.seed); path=Path(a.out); path.parent.mkdir(parents=True,exist_ok=True)
     with path.open('w',encoding='utf8') as f:
         for i in range(a.count):
-            e=example(r); f.write(json.dumps(e,ensure_ascii=False)+'\n')
+            e=character_example(r,COLORS) if a.characters_only else example(r); f.write(json.dumps(e,ensure_ascii=False)+'\n')
             if i==0: Path(a.preview).write_text(render(e['drawing']),encoding='utf8')
     print(f'{a.count} exemplos em {path}; amostra em {a.preview}')
 if __name__=='__main__': main()
