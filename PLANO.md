@@ -4,7 +4,7 @@
 
 - **Versão preparada:** 0.9.0 — quantização e otimização CPU.
 - **Base verificada:** `main` em `f1792a7fa89ff984a5c96186be7a71a359411f7d` (SVGIA 0.8.0).
-- **Estado do código:** recursos desta versão implementados e suíte local executada; publicação e criação da tag `v0.9.0` dependem do push do commit.
+- **Estado do código:** publicado em `main`; commit da versão `fd2e195` e tag `v0.9.0` apontando para esse commit. O commit de registro deste estado vem logo após a tag.
 - **Pesos publicados:** nenhum. Os checkpoints usados na validação são temporários e não foram adicionados ao Git.
 
 ## Concluído em 0.9.0
