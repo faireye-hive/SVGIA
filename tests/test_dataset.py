@@ -13,7 +13,7 @@ from xml.etree.ElementTree import fromstring
 import vetor
 
 
-PROJECT = Path(__file__).resolve().parent
+PROJECT = Path(__file__).resolve().parents[1]
 
 
 def drawing(x):

@@ -37,7 +37,7 @@ camisa laranja braços levantados sorrindo”.
 
 | Referência procedural | Image, passo 200 | Image, passo 600 |
 | --- | --- | --- |
-| [Abrir SVG](amostras/referencia.svg) | [Abrir SVG](amostras/passo-200.svg) | [Abrir SVG](amostras/passo-600.svg) |
+| [Abrir SVG](../examples/piloto/referencia.svg) | [Abrir SVG](../examples/piloto/passo-200.svg) | [Abrir SVG](../examples/piloto/passo-600.svg) |
 | Olhos marrons | Olhos alaranjados | Olhos marrons |
 
 A mudança na cor da pele no passo 600 não é um erro de aderência: o prompt

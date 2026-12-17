@@ -5,3 +5,12 @@ data/
 checkpoints/
 resultado.svg
 resultado.txt
+
+# Saídas padrão dos CLIs; exemplos versionados ficam em examples/.
+/exemplo.svg
+/animacao.svg
+/animacao.txt
+/animacao.meta.json
+/animacao.motion.json
+/motion.json
+.pytest_cache/

@@ -164,7 +164,7 @@ estão acessíveis na internet.
 O treinador lê **JSONL UTF-8 com um objeto por linha**, que contém uma frase
 em português (`prompt`) e o desenho na gramática SVGIA (`drawing`). Não lê
 PNG/JPG nem XML SVG bruto. Para adaptar um desenho existente, represente suas
-formas e componentes com os comandos descritos no [protocolo](../README.md#protocolo)
+formas e componentes com os comandos descritos no [protocolo](PROTOCOLO.md)
 e renderize o resultado para conferir a aproximação. Não há importador genérico
 de SVG neste fluxo.
 
@@ -252,12 +252,12 @@ visual; só aumente o modelo se a comparação no mesmo conjunto justificar.
 
 ## Fora do treino Image
 
-- [Motion](../README.md#svgia-070--motion) aprende movimentos em um treino
+- [Motion](ANIMACAO.md#treinar-motion-na-cpu) aprende movimentos em um treino
   separado, com outro dataset e checkpoint. O treino acima aprende a desenhar
   personagens; não aprende a animá-los.
-- [INT8 CPU](../README.md#svgia-090--quantização-e-otimização-cpu) é opcional
+- [INT8 CPU](EXPORTACAO.md#int8-na-cpu) é opcional
   para inferência; compare a saída e o desempenho com o checkpoint float
-  antes de escolher. [Exportação ONNX](../README.md#svgia-091--preparação-de-inferência-android)
+  antes de escolher. [Exportação ONNX](EXPORTACAO.md#onnx-e-android)
   não equivale à validação de um aplicativo Android. Os comandos deste
   tutorial focam no fluxo Image em CPU.
 
