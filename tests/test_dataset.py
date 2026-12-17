@@ -21,8 +21,8 @@ def drawing(x):
 
 
 def run(tool, *args):
-    return subprocess.run([sys.executable, str(PROJECT / tool), *map(str, args)],
-                          capture_output=True, text=True, check=False)
+    return subprocess.run([sys.executable, '-m', tool, *map(str, args)],
+                          cwd=PROJECT, capture_output=True, text=True, check=False)
 
 
 def read_rows(path):
@@ -36,7 +36,7 @@ class DatasetTest(unittest.TestCase):
             dataset = parent / 'train' / 'data.jsonl'
             preview = parent / 'preview' / 'demo.svg'
             args = ('--count', 64, '--seed', 11, '--out', dataset, '--preview', preview)
-            process = run('vetor.py', *args)
+            process = run('svgia.vector.vetor', *args)
             self.assertEqual(process.returncode, 0, process.stderr)
             rows = read_rows(dataset)
             self.assertEqual(len(rows), 64)
@@ -44,7 +44,7 @@ class DatasetTest(unittest.TestCase):
             self.assertEqual(svg.tag, '{http://www.w3.org/2000/svg}svg')
             self.assertEqual(preview.read_text(encoding='utf8'), vetor.render(rows[0]['drawing']))
             contents = dataset.read_bytes()
-            self.assertEqual(run('vetor.py', *args).returncode, 0)
+            self.assertEqual(run('svgia.vector.vetor', *args).returncode, 0)
             self.assertEqual(dataset.read_bytes(), contents)
 
     def test_synthetic_cli_rejects_path_alias_without_overwriting(self):
@@ -53,7 +53,7 @@ class DatasetTest(unittest.TestCase):
             original.write_text('existing dataset', encoding='utf8')
             alias = original.with_suffix('.svg')
             alias.symlink_to(original)
-            process = run('vetor.py', '--out', original, '--preview', alias, '--count', 1)
+            process = run('svgia.vector.vetor', '--out', original, '--preview', alias, '--count', 1)
             self.assertNotEqual(process.returncode, 0)
             self.assertIn('caminhos diferentes', process.stderr)
             self.assertEqual(original.read_text(encoding='utf8'), 'existing dataset')
@@ -98,7 +98,7 @@ class DatasetTest(unittest.TestCase):
             train = temp / 'train' / 'data.jsonl'
             validation = temp / 'validation' / 'data.jsonl'
             args = ('--input', source, '--train', train, '--validation', validation, '--seed', 33, '--validation-fraction', 0.4)
-            process = run('preparar_dataset.py', *args)
+            process = run('svgia.data.preparar_dataset', *args)
             self.assertEqual(process.returncode, 0, process.stderr)
             report = json.loads(process.stdout)
             self.assertEqual((report['rows'], report['groups']), (6, 3))
@@ -109,7 +109,7 @@ class DatasetTest(unittest.TestCase):
             self.assertTrue(grouped.issubset(train_ids) or grouped.isdisjoint(train_ids))
             self.assertEqual(sorted(train_samples + validation_samples, key=lambda row: row['id']), samples)
             contents = (train.read_bytes(), validation.read_bytes())
-            self.assertEqual(run('preparar_dataset.py', *args).returncode, 0)
+            self.assertEqual(run('svgia.data.preparar_dataset', *args).returncode, 0)
             self.assertEqual((train.read_bytes(), validation.read_bytes()), contents)
 
     def test_curated_cli_reports_bad_line_and_preserves_existing_outputs(self):
@@ -120,7 +120,7 @@ class DatasetTest(unittest.TestCase):
             source.write_text(valid + '\n{"broken":\n', encoding='utf8')
             train.write_text('old train', encoding='utf8')
             validation.write_text('old validation', encoding='utf8')
-            process = run('preparar_dataset.py', '--input', source, '--train', train, '--validation', validation)
+            process = run('svgia.data.preparar_dataset', '--input', source, '--train', train, '--validation', validation)
             self.assertNotEqual(process.returncode, 0)
             self.assertIn('source.jsonl:2:', process.stderr)
             self.assertEqual(train.read_text(encoding='utf8'), 'old train')
@@ -133,15 +133,15 @@ class DatasetTest(unittest.TestCase):
             args = ('--input', source, '--train', train, '--validation', validation)
             rows = [{'prompt':'uma ave', 'drawing':drawing(55)}, {'prompt':'um gato', 'drawing':drawing(65)}]
             source.write_text('\n'.join(json.dumps(row) for row in rows), encoding='utf8')
-            failing = run('preparar_dataset.py', *args)
+            failing = run('svgia.data.preparar_dataset', *args)
             self.assertNotEqual(failing.returncode, 0)
             self.assertIn('fora do vocabulário', failing.stderr)
-            allowed = run('preparar_dataset.py', *args, '--allow-unk')
+            allowed = run('svgia.data.preparar_dataset', *args, '--allow-unk')
             self.assertEqual(allowed.returncode, 0, allowed.stderr)
             self.assertEqual(json.loads(allowed.stdout)['unknown_prompt_tokens'], 1)
             rows[1]['drawing'] = rows[0]['drawing']
             source.write_text('\n'.join(json.dumps(row) for row in rows), encoding='utf8')
-            self.assertIn('mesmo grupo', run('preparar_dataset.py', *args, '--allow-unk').stderr)
+            self.assertIn('mesmo grupo', run('svgia.data.preparar_dataset', *args, '--allow-unk').stderr)
 
     def test_split_treats_identical_encoded_unknown_prompts_as_one_group(self):
         with TemporaryDirectory() as temp:
@@ -149,7 +149,7 @@ class DatasetTest(unittest.TestCase):
             source.write_text('\n'.join(json.dumps({'prompt': text, 'drawing': drawing(i + 25)}) for i, text in enumerate((
                 'uma ave azul', 'uma coruja azul', 'um gato azul',
             ))), encoding='utf8')
-            result = run('preparar_dataset.py', '--input', source, '--train', train,
+            result = run('svgia.data.preparar_dataset', '--input', source, '--train', train,
                          '--validation', validation, '--allow-unk')
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)['groups'], 2)

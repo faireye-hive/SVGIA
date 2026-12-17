@@ -45,13 +45,18 @@ abra a [referência e os SVGs gerados no piloto](docs/RESULTADOS-PILOTO.md).
   nem uma integração móvel validada.
 - `data/` e `checkpoints/` ficam na sua máquina e não entram no Git.
 
-Na raiz, prefira `python -m svgia.<área>.<módulo>` para rodar os comandos,
-sem precisar instalar o próprio SVGIA. As chamadas de CLI antigas, como
-`python treinar.py`, `python gerar.py` e `python teste.py`, continuam
-funcionando: os arquivos da raiz apenas encaminham a execução. Essa
-compatibilidade é para comandos de terminal; em código Python, ajuste
-imports antigos para o pacote, por exemplo `from svgia.vector.vetor import render`.
-A reorganização não muda dados, checkpoints nem argumentos dos comandos.
+A raiz não tem scripts Python. Execute os módulos a partir dela, sem precisar
+instalar o próprio SVGIA. Se você usava os scripts antigos, troque o comando
+e mantenha os mesmos argumentos:
+
+| Tarefa | Comando |
+| --- | --- |
+| Criar dados sintéticos | `python -m svgia.vector.vetor` |
+| Treinar Image | `python -m svgia.image.treinar` |
+| Gerar SVG | `python -m svgia.image.gerar` |
+| Animar | `python -m svgia.motion.animar` |
+
+Dados e checkpoints existentes não precisam de conversão.
 
 Para rodar os testes após [instalar o PyTorch](docs/TREINO.md#1-preparar-o-ambiente):
 
@@ -59,7 +64,7 @@ Para rodar os testes após [instalar o PyTorch](docs/TREINO.md#1-preparar-o-ambi
 python -m unittest discover -s tests
 ```
 
-Sem PyTorch, rode `python3 -m unittest tests.test_dataset tests.test_image_evaluation`
+Sem PyTorch, rode `python3 -m unittest tests.test_cli_layout tests.test_dataset tests.test_image_evaluation`
 para verificar dados, renderização e avaliação estrutural.
 
 Os testes de exportação que precisam de ONNX/ONNX Runtime são opcionais

@@ -77,11 +77,12 @@ class ArtifactPathsTest(unittest.TestCase):
     def test_cli_exit_reports_path_conflicts_without_converting(self):
         seed = b'original'
         self.source.write_bytes(seed)
-        for module in ('quantizar.py', 'exportar_onnx.py'):
+        for module in ('svgia.image.quantizar', 'svgia.image.exportar_onnx'):
             with self.subTest(module=module):
-                cmd = [sys.executable, str(Path(__file__).resolve().parents[1] / module),
+                cmd = [sys.executable, '-m', module,
                        '--model', str(self.source), '--out', str(self.source)]
-                result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+                result = subprocess.run(cmd, cwd=Path(__file__).resolve().parents[1],
+                                        capture_output=True, text=True, check=False)
                 self.assertEqual(result.returncode, 2, result.stderr)
                 self.assertIn('caminhos diferentes', result.stderr)
                 self.assertEqual(self.source.read_bytes(), seed)

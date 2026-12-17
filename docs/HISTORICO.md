@@ -5,7 +5,7 @@ Notas e comandos arquivados por versão. Algumas descrições de status referem-
 [guia de treino](TREINO.md), a [animação](ANIMACAO.md) ou a [exportação](EXPORTACAO.md).
 Os comandos preservam os nomes e caminhos usados em cada versão e partem da
 raiz do repositório daquela versão. Veja a [estrutura atual](../README.md#estrutura)
-para os caminhos de módulos e as chamadas de terminal compatíveis.
+para os comandos atuais. Os scripts antigos abaixo não existem no checkout atual.
 
 ## Novidades da versão 0.2.0
 
