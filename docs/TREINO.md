@@ -2,27 +2,27 @@
 
 O SVGIA aprende a emitir **comandos vetoriais**, não pixels. O fluxo é
 `frase → Transformer → tokens de desenho → renderizador → SVG`.
-`vetor.py` e `estilos.py` também conseguem desenhar por **regras**, sem modelo.
+Os módulos em `svgia.vector` também conseguem desenhar por **regras**, sem modelo.
 Isso dá uma referência para comparar com o treino, não uma demonstração de
 qualidade do modelo. Não há pesos treinados neste repositório.
 
 ## 1. Preparar o ambiente
 
-Execute os comandos na pasta que contém `treinar.py`. Se ainda não tiver uma cópia:
+Execute os comandos a partir da raiz do repositório. Se ainda não tiver uma cópia:
 
 ```bash
 git clone https://github.com/faireye-hive/SVGIA.git
 cd SVGIA
 ```
 
-Em um checkout existente, confirme que ele contém o código desta versão do guia:
-`python3 treinar.py --help` (depois de instalar PyTorch) e
-`python3 preparar_dataset.py --help` devem mostrar as opções usadas abaixo.
+Os comandos abaixo usam os módulos do pacote `svgia`. Se um tutorial antigo
+usar `python treinar.py` ou `python gerar.py`, essas chamadas de terminal ainda
+funcionam; os caminhos canônicos ficam em [Estrutura](../README.md#estrutura).
 
 Primeiro, veja se o renderizador funciona. Basta Python 3.10 ou mais recente, sem PyTorch:
 
 ```bash
-python3 estilos.py --seed 42 --out data/previews
+python3 -m svgia.vector.estilos --seed 42 --out data/previews
 xdg-open data/previews/anime.svg
 ```
 
@@ -34,7 +34,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --no-cache-dir 'torch==2.6.0' --index-url https://download.pytorch.org/whl/cpu
 python -c 'import sys, torch; print(sys.version.split()[0], torch.__version__, torch.cuda.is_available())'
-python teste.py
+python -m unittest discover -s tests
 ```
 
 `False` para CUDA é normal nessa instalação e não impede o treino. Se não houver
@@ -56,27 +56,27 @@ existente sem `--resume`.
 SMOKE=data/runs/smoke
 mkdir -p "$SMOKE"
 
-python vetor.py --style anime --count 96 --seed 42 \
+python -m svgia.vector.vetor --style anime --count 96 --seed 42 \
   --out "$SMOKE/train.jsonl" --preview "$SMOKE/treino-referencia.svg"
-python vetor.py --style anime --count 24 --seed 43 \
+python -m svgia.vector.vetor --style anime --count 24 --seed 43 \
   --out "$SMOKE/val.jsonl" --preview "$SMOKE/val-referencia.svg"
 
-python treinar.py --data "$SMOKE/train.jsonl" --out "$SMOKE/modelo.pt" \
+python -m svgia.image.treinar --data "$SMOKE/train.jsonl" --out "$SMOKE/modelo.pt" \
   --device cpu --dim 96 --layers 2 --heads 4 --context 256 \
   --batch 4 --threads 2 --seed 42 --steps 10 --save-every 10
 
-python treinar.py --data "$SMOKE/train.jsonl" --out "$SMOKE/modelo.pt" \
+python -m svgia.image.treinar --data "$SMOKE/train.jsonl" --out "$SMOKE/modelo.pt" \
   --device cpu --batch 4 --threads 2 --seed 42 --steps 20 --save-every 10 --resume
 
-python gerar.py 'um personagem estilo anime com cabelo azul longo e olhos verdes camisa roxa braços abaixados sorrindo' \
+python -m svgia.image.gerar 'um personagem estilo anime com cabelo azul longo e olhos verdes camisa roxa braços abaixados sorrindo' \
   --model "$SMOKE/modelo.pt" --out "$SMOKE/gerado.svg" --size 512 \
   --temperature 0 --seed 42 --threads 2
 xdg-open "$SMOKE/gerado.svg"
 
-python avaliar.py image --model "$SMOKE/modelo.pt" --data "$SMOKE/val.jsonl" --threads 2
+python -m svgia.evaluation.avaliar image --model "$SMOKE/modelo.pt" --data "$SMOKE/val.jsonl" --threads 2
 ```
 
-O checkpoint é `modelo.pt`. `gerar.py` grava o SVG e o fluxo de tokens em
+O checkpoint é `modelo.pt`. O gerador grava o SVG e o fluxo de tokens em
 `gerado.txt`. Se uma geração falhar, preserve a mensagem e registre a falha;
 não a substitua por `treino-referencia.svg` e não a conte como sucesso do
 modelo. Para fazer uma inspeção sem `xdg-open`, abra o SVG local no navegador
@@ -96,17 +96,17 @@ mesmo lado da divisão.
 ```bash
 PILOTO=data/runs/anime-v1
 mkdir -p "$PILOTO"
-python vetor.py --style anime --count 5300 --seed 42 \
+python -m svgia.vector.vetor --style anime --count 5300 --seed 42 \
   --out "$PILOTO/corpus.jsonl" --preview "$PILOTO/referencia.svg"
-python preparar_dataset.py --input "$PILOTO/corpus.jsonl" \
+python -m svgia.data.preparar_dataset --input "$PILOTO/corpus.jsonl" \
   --train "$PILOTO/train.jsonl" --validation "$PILOTO/val.jsonl" \
   --validation-fraction 0.10 --seed 42 --context 256
 
-time python treinar.py --data "$PILOTO/train.jsonl" --out "$PILOTO/modelo.pt" \
+time python -m svgia.image.treinar --data "$PILOTO/train.jsonl" --out "$PILOTO/modelo.pt" \
   --device cpu --dim 192 --layers 3 --heads 4 --context 256 --lr 0.0003 \
   --batch 4 --threads 4 --seed 42 --steps 200 --save-every 100
 
-python avaliar.py image --model "$PILOTO/modelo.pt" --data "$PILOTO/val.jsonl" \
+python -m svgia.evaluation.avaliar image --model "$PILOTO/modelo.pt" --data "$PILOTO/val.jsonl" \
   --threads 2 --generate 12 --seed 42 --samples-dir "$PILOTO/av-step-200"
 ```
 
@@ -128,9 +128,9 @@ Para estender o piloto a **600 passos totais**, não 600 adicionais:
 
 ```bash
 cp "$PILOTO/modelo.pt" "$PILOTO/modelo-step-200.pt"
-python treinar.py --data "$PILOTO/train.jsonl" --out "$PILOTO/modelo.pt" \
+python -m svgia.image.treinar --data "$PILOTO/train.jsonl" --out "$PILOTO/modelo.pt" \
   --device cpu --batch 4 --threads 4 --seed 42 --steps 600 --save-every 100 --resume
-python avaliar.py image --model "$PILOTO/modelo.pt" --data "$PILOTO/val.jsonl" \
+python -m svgia.evaluation.avaliar image --model "$PILOTO/modelo.pt" --data "$PILOTO/val.jsonl" \
   --threads 2 --generate 12 --seed 42 --samples-dir "$PILOTO/av-step-600"
 ```
 
@@ -184,7 +184,7 @@ separa os grupos; ele não valida a propriedade intelectual nem adivinha
 derivações visuais.
 
 ```bash
-python preparar_dataset.py --input data/meus-vetores.jsonl \
+python -m svgia.data.preparar_dataset --input data/meus-vetores.jsonl \
   --train data/meus-vetores-train.jsonl --validation data/meus-vetores-val.jsonl \
   --validation-fraction 0.15 --seed 42 --context 256
 ```
@@ -217,7 +217,7 @@ Marque as falhas em vez de trocar exemplos ruins por seeds melhores.
 As métricas automáticas são diagnósticos, **não** notas de qualidade artística. Veja os [resultados do piloto](RESULTADOS-PILOTO.md).
 Amostras do gerador procedural e do modelo neural devem ser identificadas
 separadamente. Para medir tempo e RAM de inferência CPU de forma controlada,
-use `benchmark.py --model "$PILOTO/modelo.pt" --threads 4 --warmup 2 --runs 5 --tokens 32`;
+use `python -m svgia.image.benchmark --model "$PILOTO/modelo.pt" --threads 4 --warmup 2 --runs 5 --tokens 32`;
 ele mede passos do modelo, não toda a geração e abertura de um SVG.
 
 ## 6. Próximos passos para anime com mais qualidade

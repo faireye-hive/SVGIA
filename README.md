@@ -14,7 +14,7 @@ repositório não inclui pesos treinados.
 Com Python 3.10 ou superior, na raiz do repositório:
 
 ```bash
-python3 estilos.py --seed 42 --out data/previews
+python3 -m svgia.vector.estilos --seed 42 --out data/previews
 xdg-open data/previews/anime.svg
 ```
 
@@ -31,9 +31,13 @@ abra a [referência e os SVGs gerados no piloto](docs/RESULTADOS-PILOTO.md).
 
 ## Estrutura
 
-- **Raiz:** comandos Python públicos, sem mudança de caminho. `vetor.py` e
-  `preparar_dataset.py` preparam dados; `treinar.py`, `gerar.py` e
-  `avaliar.py` são o fluxo Image; `animar.py` integra Image e Motion.
+- **[`svgia/`](svgia/):** código Python, organizado por função:
+  - [`vector/`](svgia/vector/): gramática, estilos e renderização SVG.
+  - [`data/`](svgia/data/): validação e divisão de JSONL.
+  - [`image/`](svgia/image/): treino, geração, INT8, benchmark e ONNX.
+  - [`motion/`](svgia/motion/): rig, animação e modelo de movimento.
+  - [`evaluation/`](svgia/evaluation/): avaliação e comparação.
+  - [`examples/`](svgia/examples/): demos executáveis em Python.
 - **[`docs/`](docs/):** guias, resultados e histórico.
 - **[`examples/`](examples/):** SVGs reproduzíveis, separados das saídas locais.
 - **[`tests/`](tests/):** testes de renderização, dados, treino e exportação.
@@ -41,11 +45,17 @@ abra a [referência e os SVGs gerados no piloto](docs/RESULTADOS-PILOTO.md).
   nem uma integração móvel validada.
 - `data/` e `checkpoints/` ficam na sua máquina e não entram no Git.
 
+Na raiz, prefira `python -m svgia.<área>.<módulo>` para rodar os comandos,
+sem precisar instalar o próprio SVGIA. As chamadas de CLI antigas, como
+`python treinar.py`, `python gerar.py` e `python teste.py`, continuam
+funcionando: os arquivos da raiz apenas encaminham a execução. Essa
+compatibilidade é para comandos de terminal; em código Python, ajuste
+imports antigos para o pacote, por exemplo `from svgia.vector.vetor import render`.
+A reorganização não muda dados, checkpoints nem argumentos dos comandos.
+
 Para rodar os testes após [instalar o PyTorch](docs/TREINO.md#1-preparar-o-ambiente):
 
 ```bash
-python teste.py
-# Forma padrão, equivalente:
 python -m unittest discover -s tests
 ```
 

@@ -1,5 +1,5 @@
 """Synthetic character curriculum with equivalent raw and compact geometry."""
-from componentes import translated
+from .componentes import translated
 
 def character_example(r, colors, compact=True):
     hair, shirt = r.sample(list(colors), 2)

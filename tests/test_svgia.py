@@ -1,20 +1,20 @@
 import unittest, random
 from xml.etree.ElementTree import fromstring
-from vetor import example, render, parse, encode, STOI, COLORS, PART_NAMES, parse_scene
-from anatomia import character_example
-from componentes import COMP_COUNT, translated
-from comparar import compare
-from estilos import STYLES, styled_example
-from componentes import TEMPLATES, NAMES
+from svgia.vector.vetor import example, render, parse, encode, STOI, COLORS, PART_NAMES, parse_scene, VOCAB
+from svgia.vector.anatomia import character_example
+from svgia.vector.componentes import COMP_COUNT, translated
+from svgia.evaluation.comparar import compare
+from svgia.vector.estilos import STYLES, styled_example
+from svgia.vector.componentes import TEMPLATES, NAMES
 
 class Test(unittest.TestCase):
     def test_cached_transformer_logits_and_generation(self):
         import torch
-        from modelo import Model
-        from gerar import generate
+        from svgia.image.modelo import Model
+        from svgia.image.gerar import generate
         torch.set_num_threads(1); torch.manual_seed(2026)
         model=Model(dim=48,layers=2,heads=4,context=64).eval()
-        x=torch.randint(0,len(__import__('vetor').VOCAB),(1,13))
+        x=torch.randint(0,len(VOCAB),(1,13))
         with torch.inference_mode():
             expected=model(x)
             cached=None; pieces=[]
@@ -30,10 +30,9 @@ class Test(unittest.TestCase):
         import torch
         from pathlib import Path
         from tempfile import TemporaryDirectory
-        from modelo import Model
-        from modelo_io import load_image_model,save_int8_checkpoint
-        from quantizar import fidelity
-        from vetor import VOCAB
+        from svgia.image.modelo import Model
+        from svgia.image.modelo_io import load_image_model,save_int8_checkpoint
+        from svgia.image.quantizar import fidelity
         torch.set_num_threads(1); torch.manual_seed(91)
         model=Model(dim=48,layers=2,heads=4,context=96).eval()
         ck={'config':model.config,'vocab':VOCAB,'model':model.state_dict(),'step':3}
@@ -48,7 +47,7 @@ class Test(unittest.TestCase):
             self.assertTrue(all(torch.isfinite(torch.tensor(v)) for v in metrics.values()))
             self.assertGreaterEqual(metrics['top1_agreement'],0.75)
             self.assertLess(target.stat().st_size,source.stat().st_size)
-            from gerar import generate
+            from svgia.image.gerar import generate
             drawing=generate(loaded,prompt)
             fromstring(render(drawing))
 
@@ -60,9 +59,8 @@ class Test(unittest.TestCase):
             self.skipTest('ONNX e ONNX Runtime são opcionais')
         from pathlib import Path
         from tempfile import TemporaryDirectory
-        from modelo import Model
-        from exportar_onnx import export_model
-        from vetor import VOCAB
+        from svgia.image.modelo import Model
+        from svgia.image.exportar_onnx import export_model
         torch.manual_seed(204)
         model=Model(dim=24,layers=1,heads=4,context=32).eval()
         with TemporaryDirectory() as folder:
@@ -82,13 +80,13 @@ class Test(unittest.TestCase):
         ]
         for drawing in fixtures:
             fromstring(render(drawing))
-        from motion import sample, animate_svg
-        from rig import Rig
+        from svgia.motion.motion import sample, animate_svg
+        from svgia.motion.rig import Rig
         drawing=styled_example(random.Random(7),COLORS,'anime',neutral_arms=True)['drawing']
         self.assertIsNotNone(Rig(drawing).svg())
         clip=sample(random.Random(8),'acenar')['clip']
         fromstring(animate_svg(drawing,clip))
-        from animar import run
+        from svgia.motion.animar import run
         pipeline=run('anime acenando',demo=True,seed=8)
         fromstring(animate_svg(pipeline[0],pipeline[1]))
 
@@ -191,7 +189,7 @@ class Test(unittest.TestCase):
                 ids_by_style.append(eye_ids[0])
             self.assertEqual(len(set(ids_by_style)),3)
     def test_rig(self):
-        from rig import Rig, POSES, LIMITS
+        from svgia.motion.rig import Rig, POSES, LIMITS
         ns={'s':'http://www.w3.org/2000/svg'}
         for style in STYLES:
             for seed in range(12):
@@ -222,7 +220,7 @@ class Test(unittest.TestCase):
         with self.assertRaises(ValueError): Rig('PAL 1 0 0 0 CIRCLE 50 50 20 0 <END>')
         with self.assertRaises(ValueError): Rig(character_example(random.Random(1),COLORS,compact=False)['drawing'])
     def test_motion(self):
-        from motion import ACTIONS, JOINTS, FRAMES, DIM, sample, validate, interpolate, animate_svg, write_frames
+        from svgia.motion.motion import ACTIONS, JOINTS, FRAMES, DIM, sample, validate, interpolate, animate_svg, write_frames
         from tempfile import TemporaryDirectory
         from pathlib import Path
         ns={'s':'http://www.w3.org/2000/svg'}
@@ -249,8 +247,8 @@ class Test(unittest.TestCase):
                     {'duration':1,'frames':[[999]*DIM]*FRAMES}]:
             with self.assertRaises(ValueError): validate(bad)
     def test_pipeline(self):
-        from animar import parse_prompt,run
-        from motion import animate_svg,validate
+        from svgia.motion.animar import parse_prompt,run
+        from svgia.motion.motion import animate_svg,validate
         prompt='Um personagem anime de cabelo azul longo, olhos verdes, camisa roxa, caminhando lentamente para a direita'
         plan=parse_prompt(prompt)
         self.assertEqual((plan['style'],plan['action'],plan['speed'],plan['side']),('anime','caminhar','devagar','direita'))

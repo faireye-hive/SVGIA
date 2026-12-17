@@ -10,7 +10,7 @@ from unittest.mock import patch
 from unicodedata import normalize
 from xml.etree.ElementTree import fromstring
 
-import vetor
+from svgia.vector import vetor
 
 
 PROJECT = Path(__file__).resolve().parents[1]

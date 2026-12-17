@@ -9,4 +9,5 @@
 
 Nenhum checkpoint fica nesta pasta. Os comandos para reproduzir as saídas
 estão no [guia de treino](../docs/TREINO.md) e no [relatório do piloto](../docs/RESULTADOS-PILOTO.md).
-`python animacao_demo.py` continua gerando `animacao.svg` na raiz; essa saída é ignorada pelo Git.
+Da raiz do repositório, `python -m svgia.examples.animacao_demo` gera
+`animacao.svg` na raiz. Essa saída é ignorada pelo Git.

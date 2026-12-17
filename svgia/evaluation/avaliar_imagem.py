@@ -5,8 +5,8 @@ from random import Random
 import json
 from xml.etree.ElementTree import ParseError, fromstring
 
-from rig import Rig
-from vetor import COLORS, encode, parse_scene, render
+from svgia.motion.rig import Rig
+from svgia.vector.vetor import COLORS, encode, parse_scene, render
 
 
 def _closest_color(rgb):

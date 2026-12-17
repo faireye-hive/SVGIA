@@ -34,5 +34,5 @@ PAL 1 65 120 220 CIRCLE 128 128 38 0 <END>
 
 Para validar o próprio JSONL e evitar vazamento na divisão, use o
 [preparador descrito no guia](TREINO.md#4-treinar-com-seus-próprios-desenhos).
-Os limites executáveis estão em [vetor.py](../vetor.py) e os IDs de componentes
-em [componentes.py](../componentes.py).
+Os limites executáveis estão em [`svgia.vector.vetor`](../svgia/vector/vetor.py)
+e os IDs de componentes em [`svgia.vector.componentes`](../svgia/vector/componentes.py).

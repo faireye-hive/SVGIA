@@ -10,10 +10,10 @@ from unittest.mock import patch
 
 import torch
 
-from exportar_onnx import export_model
-from modelo import Model
-from modelo_io import load_image_model, save_int8_checkpoint
-from vetor import VOCAB
+from svgia.image.exportar_onnx import export_model
+from svgia.image.modelo import Model
+from svgia.image.modelo_io import load_image_model, save_int8_checkpoint
+from svgia.vector.vetor import VOCAB
 
 
 HAS_ONNX = all(find_spec(name) is not None for name in ('numpy', 'onnx', 'onnxruntime'))
