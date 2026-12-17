@@ -5,6 +5,7 @@ from pathlib import Path
 import torch
 from torch import nn
 import torch.nn.functional as F
+from dataset_io import separate_paths, staged_file
 from modelo import Model
 from vetor import VOCAB
 
@@ -34,7 +35,9 @@ class OnnxImage(nn.Module):
         return m.head(m.norm(h))
 
 def export_model(checkpoint, output, *, opset=17, check_runtime=True):
-    checkpoint=Path(checkpoint); output=Path(output)
+    checkpoint=Path(checkpoint).expanduser(); output=Path(output).expanduser()
+    manifest_path=output.with_suffix('.manifest.json')
+    separate_paths(checkpoint,output,manifest_path)
     ck=torch.load(checkpoint,map_location='cpu',weights_only=True)
     if ck.get('vocab')!=VOCAB or 'config' not in ck or 'model' not in ck:
         raise ValueError('checkpoint Image incompatível')
@@ -45,35 +48,35 @@ def export_model(checkpoint, output, *, opset=17, check_runtime=True):
     export_model=OnnxImage(model).eval()
     torch.set_num_threads(1)
     tokens=torch.tensor([[1,2,3,4]],dtype=torch.long)
-    output.parent.mkdir(parents=True,exist_ok=True)
-    temporary=output.with_name(output.stem+'.tmp'+output.suffix)
-    fastpath=torch.backends.mha.get_fastpath_enabled()
-    torch.backends.mha.set_fastpath_enabled(False)
-    try:
-        torch.onnx.export(export_model,tokens,str(temporary),input_names=['tokens'],output_names=['logits'],
-                          dynamic_axes={'tokens':{1:'sequence'},'logits':{1:'sequence'}},
-                          opset_version=opset,dynamo=False,do_constant_folding=True)
-    finally:
-        torch.backends.mha.set_fastpath_enabled(fastpath)
-    import onnx
-    graph=onnx.load(str(temporary)); onnx.checker.check_model(graph)
-    temporary.replace(output)
-    if check_runtime:
-        import numpy as np
-        import onnxruntime as ort
-        session=ort.InferenceSession(str(output),providers=['CPUExecutionProvider'])
-        for ids in ([1],[1,12,29,4],[1,12,29,4,40,72,12]):
-            sample=torch.tensor([ids],dtype=torch.long)
-            with torch.inference_mode(): expected=model(sample).numpy()
-            actual=session.run(['logits'],{'tokens':np.asarray(ids,dtype=np.int64)[None,:]})[0]
-            np.testing.assert_allclose(actual,expected,rtol=2e-4,atol=2e-5)
     manifest={'format':'ONNX','opset':opset,'input':'tokens','input_dtype':'int64',
               'input_shape':['batch=1','sequence<=context'], 'output':'logits',
               'output_dtype':'float32','output_shape':['batch=1','sequence','vocabulary'],
               'context':ck['config']['context'],'vocab':VOCAB,'source_quantization':'float32',
               'cache':'none; send the full prefix for each next-token call'}
-    output.with_suffix('.manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf8')
-    return {'model':str(output),'bytes':output.stat().st_size,'manifest':str(output.with_suffix('.manifest.json')),
+    with staged_file(output) as temporary, staged_file(manifest_path) as temporary_manifest:
+        fastpath=torch.backends.mha.get_fastpath_enabled()
+        torch.backends.mha.set_fastpath_enabled(False)
+        try:
+            torch.onnx.export(export_model,tokens,str(temporary),input_names=['tokens'],output_names=['logits'],
+                              dynamic_axes={'tokens':{1:'sequence'},'logits':{1:'sequence'}},
+                              opset_version=opset,dynamo=False,do_constant_folding=True)
+        finally:
+            torch.backends.mha.set_fastpath_enabled(fastpath)
+        import onnx
+        graph=onnx.load(str(temporary)); onnx.checker.check_model(graph)
+        if check_runtime:
+            import numpy as np
+            import onnxruntime as ort
+            session=ort.InferenceSession(str(temporary),providers=['CPUExecutionProvider'])
+            for ids in ([1],[1,12,29,4],[1,12,29,4,40,72,12]):
+                sample=torch.tensor([ids],dtype=torch.long)
+                with torch.inference_mode(): expected=model(sample).numpy()
+                actual=session.run(['logits'],{'tokens':np.asarray(ids,dtype=np.int64)[None,:]})[0]
+                np.testing.assert_allclose(actual,expected,rtol=2e-4,atol=2e-5)
+        temporary_manifest.write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf8')
+        temporary.replace(output)
+        temporary_manifest.replace(manifest_path)
+    return {'model':str(output),'bytes':output.stat().st_size,'manifest':str(manifest_path),
             'runtime_equivalence_checked':check_runtime,'opset':opset}
 
 def main():
@@ -82,5 +85,7 @@ def main():
     p.add_argument('--opset',type=int,default=17); p.add_argument('--skip-runtime-check',action='store_true')
     a=p.parse_args()
     if a.opset<13: p.error('--opset deve ser 13 ou superior')
-    print(json.dumps(export_model(a.model,a.out,opset=a.opset,check_runtime=not a.skip_runtime_check),indent=2))
+    try: result=export_model(a.model,a.out,opset=a.opset,check_runtime=not a.skip_runtime_check)
+    except ValueError as exc: p.error(str(exc))
+    print(json.dumps(result,indent=2))
 if __name__=='__main__': main()
