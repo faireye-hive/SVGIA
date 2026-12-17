@@ -9,10 +9,10 @@ from xml.etree.ElementTree import fromstring
 
 import torch
 
-from gerar import generate
-from modelo import Model
-from treinar import Data, train
-from vetor import render
+from svgia.image.gerar import generate
+from svgia.image.modelo import Model
+from svgia.image.treinar import Data, train
+from svgia.vector.vetor import render
 
 
 class TestImageWorkflow(unittest.TestCase):

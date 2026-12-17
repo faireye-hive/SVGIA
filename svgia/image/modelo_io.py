@@ -2,9 +2,9 @@
 from pathlib import Path
 import torch
 from torch import nn
-from dataset_io import separate_paths, staged_file
-from modelo import Model
-from vetor import VOCAB
+from svgia.data.dataset_io import separate_paths, staged_file
+from .modelo import Model
+from svgia.vector.vetor import VOCAB
 
 FORMAT_VERSION = 1
 

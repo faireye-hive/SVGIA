@@ -4,9 +4,9 @@ from random import Random
 from tempfile import TemporaryDirectory
 import unittest
 
-from avaliar_imagem import generated_score, inspect_generated
-from estilos import styled_example
-from vetor import COLORS
+from svgia.evaluation.avaliar_imagem import generated_score, inspect_generated
+from svgia.vector.estilos import styled_example
+from svgia.vector.vetor import COLORS
 
 
 def example(color):

@@ -2,7 +2,7 @@
 import torch
 from torch import nn
 import torch.nn.functional as F
-from vetor import VOCAB
+from svgia.vector.vetor import VOCAB
 
 class Model(nn.Module):
     def __init__(self, dim=384, layers=5, heads=6, context=256):

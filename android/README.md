@@ -4,10 +4,11 @@ O primeiro alvo móvel é a inferência Image float32 via ONNX Runtime no CPU. O
 
 ## Exportar o modelo
 
-No repositório Python, exporte um checkpoint Image float:
+Na raiz do repositório SVGIA, com a [venv e as dependências ONNX](../docs/EXPORTACAO.md#onnx-e-android), exporte um checkpoint Image float:
 
 ```bash
-python exportar_onnx.py --model checkpoints/modelo-v05.pt --out /tmp/svgia-image.onnx
+python -m svgia.image.exportar_onnx \
+  --model data/runs/anime-v1/modelo.pt --out /tmp/svgia-image.onnx
 ```
 
 O exportador valida o grafo com ONNX Checker e compara logits do PyTorch com ONNX Runtime em prefixos de comprimentos diferentes. Copie `svgia-image.onnx` para `app/src/main/assets/`. O arquivo `svgia-image.manifest.json` inclui vocabulário, limite de contexto e nomes/tipos dos tensores. Um checkpoint quantizado PyTorch não pode ser usado como entrada deste exportador.

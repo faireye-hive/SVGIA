@@ -7,21 +7,21 @@ a venv ativada:
 
 ```bash
 MODEL=data/runs/anime-v1/modelo.pt
-python quantizar.py --model "$MODEL" --out data/runs/anime-v1/modelo-int8.pt --threads 4
-python benchmark.py --model "$MODEL" --threads 4 --warmup 2 --runs 5 --tokens 32
-python benchmark.py --model data/runs/anime-v1/modelo-int8.pt --threads 4 --warmup 2 --runs 5 --tokens 32
+python -m svgia.image.quantizar --model "$MODEL" --out data/runs/anime-v1/modelo-int8.pt --threads 4
+python -m svgia.image.benchmark --model "$MODEL" --threads 4 --warmup 2 --runs 5 --tokens 32
+python -m svgia.image.benchmark --model data/runs/anime-v1/modelo-int8.pt --threads 4 --warmup 2 --runs 5 --tokens 32
 ```
 
 INT8 é para **inferência PyTorch CPU**, não para retomar treino. Quantiza
 embeddings e algumas lineares; a atenção continua em float32. Compare tamanho,
 latência e amostras com o mesmo prompt. Um arquivo menor não implica inferência
-mais rápida. `gerar.py --model` aceita float ou INT8.
+mais rápida. `python -m svgia.image.gerar --model` aceita float ou INT8.
 
 ## ONNX e Android
 
 ```bash
 python -m pip install --no-cache-dir 'numpy==2.2.6' 'onnx==1.17.0' 'onnxruntime==1.21.0'
-python exportar_onnx.py --model data/runs/anime-v1/modelo.pt --out data/runs/anime-v1/modelo.onnx
+python -m svgia.image.exportar_onnx --model data/runs/anime-v1/modelo.pt --out data/runs/anime-v1/modelo.onnx
 ```
 
 Esse comando usa o checkpoint **float**, gera o manifesto de vocabulário/contexto
