@@ -1,13 +1,14 @@
 """Compact vector protocol, synthetic examples and safe SVG renderer."""
-import random, re, json, argparse
+import random, re, argparse, unicodedata
 from anatomia import character_example
 from estilos import STYLES, styled_example
 from componentes import COMP_COUNT, add_component
-from pathlib import Path
+from dataset_io import separate_paths, staged_file, write_jsonl_row
 from xml.etree.ElementTree import Element, SubElement, tostring
 
 SPECIAL = ['<PAD>', '<BOS>', '<DRAW>', '<END>', '<UNK>', 'PAL', 'LAYER', 'RECT', 'CIRCLE', 'ELLIPSE', 'TRI', 'CURVE']
 NUMS = [str(i) for i in range(256)]
+NUMBER_TOKENS = frozenset(NUMS)
 ARITY = {'RECT':5, 'CIRCLE':4, 'ELLIPSE':5, 'TRI':7, 'CURVE':9}
 COLORS = {'vermelho':(220,55,65), 'azul':(65,120,220), 'verde':(55,155,95), 'amarelo':(245,200,65), 'roxo':(145,85,190), 'laranja':(235,130,50), 'rosa':(235,130,175), 'marrom':(135,85,55)}
 WORDS = ['um','uma','círculo','quadrado','triângulo','casa','árvore','flor','gato','paisagem','com','e','à','esquerda','direita','centro','no','uma','vermelha','azul','verde','amarela','roxa','laranja','rosa','marrom'] + list(COLORS)
@@ -24,7 +25,7 @@ def allowed_parts(stack, used):
     parent=stack[-1] if stack else None
     return [i for i,p in enumerate(PART_PARENTS) if p==parent and i not in used]
 
-def words(s): return re.findall(r'[^\W\d_]+', s.lower(), flags=re.UNICODE)
+def words(s): return re.findall(r'[^\W\d_]+', unicodedata.normalize('NFC', s).lower(), flags=re.UNICODE)
 def encode(s): return [STOI.get(w,STOI['<UNK>']) for w in words(s)]
 def decode(ids): return [VOCAB[i] for i in ids]
 
@@ -134,7 +135,7 @@ def parse_scene(tokens):
         t=tokens[i]; i+=1; return t
     def num(lo=0,hi=255):
         t=take()
-        if t not in NUMS or not lo<=int(t)<=hi: raise ValueError(f'número inválido: {t}')
+        if t not in NUMBER_TOKENS or not lo<=int(t)<=hi: raise ValueError(f'número inválido: {t}')
         return int(t)
     if take()!='PAL': raise ValueError('PAL obrigatório')
     n=num(1,16); palette=[tuple(num() for _ in range(3)) for _ in range(n)]
@@ -197,15 +198,70 @@ def render(tokens, size=512):
             add_primitive(parent,op,a[:-1],attrs)
     return tostring(root,encoding='unicode')
 
+def validate_image_row(row, context=256, *, allow_unk=False):
+    if not isinstance(row, dict):
+        raise ValueError('linha deve ser um objeto JSON')
+    prompt, drawing = row.get('prompt'), row.get('drawing')
+    if not isinstance(prompt, str) or not isinstance(drawing, str):
+        raise ValueError('prompt e drawing devem ser textos')
+    prompt_tokens = encode(prompt)
+    if not prompt_tokens:
+        raise ValueError('prompt sem palavras')
+    drawing_tokens = drawing.split()
+    needed = len(prompt_tokens) + len(drawing_tokens) + 2  # BOS + DRAW
+    if needed > context:
+        raise ValueError(f'contexto insuficiente: precisa {needed} tokens, máximo {context}')
+    unknown = prompt_tokens.count(STOI['<UNK>'])
+    if unknown and not allow_unk:
+        raise ValueError(f'prompt tem {unknown} palavra(s) fora do vocabulário SVGIA')
+    _, shapes, _ = parse_scene(drawing_tokens)
+    if not shapes:
+        raise ValueError('drawing deve conter pelo menos uma forma')
+    return tuple(words(prompt)), tuple(drawing_tokens), unknown
+
+
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--count',type=int,default=10000); p.add_argument('--seed',type=int,default=42); p.add_argument('--out',default='data/train.jsonl'); p.add_argument('--preview',default='exemplo.svg'); p.add_argument('--characters-only',action='store_true'); p.add_argument('--raw-characters',action='store_true'); p.add_argument('--style',choices=STYLES); a=p.parse_args()
-    if a.style and a.raw_characters: p.error('--style não suporta --raw-characters')
-    if a.raw_characters and not a.characters_only: p.error('--raw-characters requer --characters-only')
-    if a.count<1: p.error('--count deve ser positivo')
-    r=random.Random(a.seed); path=Path(a.out); path.parent.mkdir(parents=True,exist_ok=True)
-    with path.open('w',encoding='utf8') as f:
-        for i in range(a.count):
-            e=styled_example(r,COLORS,a.style) if a.style else character_example(r,COLORS,compact=not a.raw_characters) if a.characters_only else example(r); f.write(json.dumps(e,ensure_ascii=False)+'\n')
-            if i==0: Path(a.preview).write_text(render(e['drawing']),encoding='utf8')
-    print(f'{a.count} exemplos em {path}; amostra em {a.preview}')
-if __name__=='__main__': main()
+    p = argparse.ArgumentParser()
+    p.add_argument('--count', type=int, default=10000)
+    p.add_argument('--seed', type=int, default=42)
+    p.add_argument('--out', default='data/train.jsonl')
+    p.add_argument('--preview', default='exemplo.svg')
+    p.add_argument('--characters-only', action='store_true')
+    p.add_argument('--raw-characters', action='store_true')
+    p.add_argument('--style', choices=STYLES)
+    p.add_argument('--context', type=int, default=256, help='máximo de tokens por exemplo')
+    a = p.parse_args()
+    if a.style and a.raw_characters:
+        p.error('--style não suporta --raw-characters')
+    if a.raw_characters and not a.characters_only:
+        p.error('--raw-characters requer --characters-only')
+    if a.count < 1 or a.context < 1:
+        p.error('--count e --context devem ser positivos')
+    rng = random.Random(a.seed)
+    try:
+        dataset, preview = separate_paths(a.out, a.preview)
+        with staged_file(dataset) as dataset_stage, staged_file(preview) as preview_stage:
+            with dataset_stage.open('w', encoding='utf8', newline='\n') as file:
+                for number in range(1, a.count + 1):
+                    if a.style:
+                        row = styled_example(rng, COLORS, a.style)
+                    elif a.characters_only:
+                        row = character_example(rng, COLORS, compact=not a.raw_characters)
+                    else:
+                        row = example(rng)
+                    try:
+                        validate_image_row(row, a.context)
+                    except ValueError as exc:
+                        raise ValueError(f'exemplo gerado {number}: {exc}') from exc
+                    write_jsonl_row(file, row)
+                    if number == 1:
+                        preview_stage.write_text(render(row['drawing']), encoding='utf8')
+            preview_stage.replace(preview)
+            dataset_stage.replace(dataset)
+    except (OSError, RuntimeError, ValueError) as exc:
+        p.error(str(exc))
+    print(f'{a.count} exemplos em {dataset}; amostra em {preview}')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,6 +1,8 @@
-# SVGIA 0.9 — quantização e inferência CPU
+# SVGIA — desenho vetorial, treino e inferência CPU
 
 Protótipo Python: um Transformer causal aprende uma linguagem de desenho em vez de gerar pixels. O renderizador é independente e não usa PyTorch. O modelo padrão tem aproximadamente 9,1 milhões de parâmetros. Não há pesos treinados distribuídos. O dataset é sintético, com onze categorias simples, composição de dois objetos e personagens cartoon articuláveis; não é um gerador de arte/anime geral.
+
+**Guia atual:** [treinar e avaliar o SVGIA no Kubuntu](docs/TREINO.md), incluindo dados próprios, piloto CPU, retomada e roteiro para anime. As seções de versões abaixo registram a evolução do projeto.
 
 ## Teste no Kubuntu
 
@@ -33,7 +35,7 @@ Retome o mesmo checkpoint, indicando o passo TOTAL desejado:
 python treinar.py --resume --steps 2000 --batch 4 --threads 4
 ```
 
-O otimizador é restaurado; a ordem dos lotes não é retomada exatamente. O checkpoint é salvo a cada 100 passos e ao concluir; não é salvo se o processo for interrompido entre checkpoints.
+O otimizador é restaurado. Em checkpoints novos, use o mesmo arquivo de treino, lote e seed para retomar a sequência de lotes. O checkpoint é salvo a cada 100 passos por padrão e ao concluir; uma interrupção entre salvamentos perde os passos desde o último checkpoint.
 
 Para experimentar o modelo padrão (~9,1 M), use outro checkpoint:
 
@@ -42,7 +44,7 @@ python treinar.py --steps 2000 --batch 4 --threads 4 --out checkpoints/modelo9m.
 python gerar.py 'um gato roxo à direita' --model checkpoints/modelo9m.pt --out gato.svg --size 1024
 ```
 
-Não há garantia de qualidade ou velocidade; o treino completo precisa ser avaliado. Inferência CPU, sem cache KV, com máscara gramatical; a validade do SVG não garante que o desenho corresponda ao texto. O vocabulário é fixo e palavras desconhecidas viram UNK. A arquitetura ainda não tem avaliação de generalização, quantização nem exportação Android.
+A inferência CPU usa cache KV e restringe a saída à gramática vetorial, mas um SVG válido pode ignorar a frase. O vocabulário é fixo e palavras desconhecidas viram `<UNK>`. Confira no [guia](docs/TREINO.md#5-saber-se-melhorou) como comparar checkpoints com dados separados e amostras geradas de verdade. A exportação ONNX é um passo de preparação; não equivale a um aplicativo Android validado.
 
 ## Protocolo
 

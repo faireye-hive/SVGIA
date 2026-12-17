@@ -3,6 +3,7 @@ import argparse
 import io
 from pathlib import Path
 import torch
+from dataset_io import separate_paths
 from modelo_io import load_image_model, save_int8_checkpoint
 from vetor import STOI, encode
 
@@ -23,6 +24,9 @@ def main():
     p.add_argument('--threads',type=int,default=4)
     a=p.parse_args()
     if not 1<=a.threads<=64: p.error('--threads deve estar entre 1 e 64')
+    a.model, a.out = a.model.expanduser(), a.out.expanduser()
+    try: separate_paths(a.model,a.out)
+    except ValueError as exc: p.error(str(exc))
     torch.set_num_threads(a.threads)
     source,_=load_image_model(a.model)
     save_int8_checkpoint(a.model,a.out)

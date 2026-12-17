@@ -2,6 +2,7 @@
 from pathlib import Path
 import torch
 from torch import nn
+from dataset_io import separate_paths, staged_file
 from modelo import Model
 from vetor import VOCAB
 
@@ -49,6 +50,8 @@ def load_image_model(path, *, threads=None):
     return model, ck
 
 def save_int8_checkpoint(source, target):
+    source, target = Path(source).expanduser(), Path(target).expanduser()
+    separate_paths(source, target)
     ck = torch.load(source, map_location='cpu', weights_only=True)
     if ck.get('vocab') != VOCAB or 'config' not in ck or 'model' not in ck:
         raise ValueError('checkpoint Image incompatível')
@@ -60,9 +63,7 @@ def save_int8_checkpoint(source, target):
            'vocab': VOCAB, 'quantization': 'dynamic-int8',
            'quantized_modules': ['row-wise embedding', 'feed-forward Linear', 'output Linear'],
            'source_step': ck.get('step'), 'model': quantized.state_dict()}
-    target = Path(target)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(target.suffix + '.tmp')
-    torch.save(out, tmp)
-    tmp.replace(target)
+    with staged_file(target) as temporary:
+        torch.save(out, temporary)
+        temporary.replace(target)
     return out
