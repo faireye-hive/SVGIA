@@ -15,9 +15,9 @@ git clone https://github.com/faireye-hive/SVGIA.git
 cd SVGIA
 ```
 
-Os comandos abaixo usam os módulos do pacote `svgia`. Se um tutorial antigo
-usar `python treinar.py` ou `python gerar.py`, essas chamadas de terminal ainda
-funcionam; os caminhos canônicos ficam em [Estrutura](../README.md#estrutura).
+Os comandos abaixo já usam os módulos do pacote `svgia`; os atalhos antigos
+da raiz foram removidos. Veja os [comandos atuais](../README.md#estrutura) se
+estiver seguindo um tutorial antigo. A troca não exige refazer dados ou checkpoints.
 
 Primeiro, veja se o renderizador funciona. Basta Python 3.10 ou mais recente, sem PyTorch:
 
