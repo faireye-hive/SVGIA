@@ -79,7 +79,7 @@ class ArtifactPathsTest(unittest.TestCase):
         self.source.write_bytes(seed)
         for module in ('quantizar.py', 'exportar_onnx.py'):
             with self.subTest(module=module):
-                cmd = [sys.executable, str(Path(__file__).with_name(module)),
+                cmd = [sys.executable, str(Path(__file__).resolve().parents[1] / module),
                        '--model', str(self.source), '--out', str(self.source)]
                 result = subprocess.run(cmd, capture_output=True, text=True, check=False)
                 self.assertEqual(result.returncode, 2, result.stderr)
