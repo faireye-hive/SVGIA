@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title description">
+  <title id="title">Ren, o silêncio da neve</title>
+  <desc id="description">Retrato vetorial de um personagem de anime em três quartos, com franja prateada ao vento, olhos violetas e gola ameixa.</desc>
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2=".84" y2="1">
+      <stop stop-color="#fcfaff"/>
+      <stop offset=".56" stop-color="#e2dced"/>
+      <stop offset="1" stop-color="#a99abf"/>
+    </linearGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#655683"/>
+      <stop offset="1" stop-color="#2b233b"/>
+    </linearGradient>
+    <linearGradient id="iris-color" x1="0" y1="0" x2=".18" y2="1">
+      <stop stop-color="#291d51"/>
+      <stop offset=".46" stop-color="#624688"/>
+      <stop offset="1" stop-color="#bc86de"/>
+    </linearGradient>
+    <clipPath id="near-eye-mask">
+      <path d="M205 252c15-10 40-10 63-1 4 2 7 4 10 7-9 12-22 17-37 17-15 0-28-5-36-14z"/>
+    </clipPath>
+    <clipPath id="far-eye-mask">
+      <path d="M306 255c9-12 24-16 40-15 3 0 6 1 8 3-3 12-10 21-23 23-11 2-19-3-25-11z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Painted first so the nape and loose back locks stay behind the face. -->
+  <g id="back-hair" stroke-linejoin="round">
+    <path fill="#60516f" stroke="#2a2239" stroke-width="4" d="M174 148c-29 21-44 56-46 92-1 31 8 42-4 70 15-4 25-11 31-20-1 25 13 51 10 68 12-10 19-25 19-37 7 17 18 27 28 33-5-13-6-28-3-46l98 1c15 11 29 19 50 17-10-8-15-16-17-25 14 6 24 5 34-1-14-8-18-19-15-36 10-44 0-94-18-123-24-47-126-64-167 7z"/>
+    <path fill="#9281aa" d="M132 300c12-7 19-20 20-35l5 17c-7 10-14 14-25 18zm38 47c3-18-7-31-8-57l14 16c2 16 0 26-6 41zm172-25c-13-3-19-7-23-14l12-11c2 11 6 19 11 25z"/>
+  </g>
+
+  <g id="neck-and-coat" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#f0bcad" stroke="#352639" stroke-width="4" d="M225 322c8 24 8 44-5 61-9 11-20 16-34 21 29 30 88 39 132 5-21-15-33-31-31-67z"/>
+    <path fill="#b77b8c" d="M231 330l57 13c0 12-1 22 3 35-24 4-45-5-59-14 3-11 1-24-1-34z"/>
+    <path fill="#ffdcc4" d="M238 372c9 5 19 9 30 12 7 2 13 2 23 2l5 13c-19 8-48 8-66-5z"/>
+    <path fill="url(#coat)" stroke="#2a2239" stroke-width="4" d="M215 373c-18 2-27 9-36 18-14 8-33 15-44 24l-23 21c40 19 89 33 146 34 57 1 107-14 142-34l-24-20c-15-12-36-14-50-23-12-7-23-18-36-18l10 21c-10 9-25 15-41 17-18 1-40-5-57-14z"/>
+    <path fill="#362c48" d="M179 391l38-19-12 26 45 26-24 42c-45-4-84-16-111-30 20-20 46-32 64-45zm152 5l29 15 33 25c-25 13-52 22-82 27l-17-38z"/>
+    <path fill="#72618e" stroke="#31263f" stroke-width="3" d="M214 373l-16 6-15 19 39 31 36 4-15-18c-16-3-28-9-38-18zm77 3 13 4 22 18-37 30-31 5 13-19c11-2 24-7 30-15z"/>
+    <path fill="none" stroke="#a28bac" stroke-width="2" d="M198 382l-10 15 36 28 16 2m68-43 12 13-32 27-14 3m-77 5-27 16m146-18 25 18"/>
+    <path fill="#211d31" stroke="#2b223a" stroke-width="2" d="M243 420l14 9 14-11 15 47c-17 3-43 3-59 1z"/>
+    <path fill="#c9bbc8" d="M261 431l4 5-4 5-4-5z"/>
+  </g>
+
+  <g id="face" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#edb9ad" stroke="#352639" stroke-width="4" d="M179 244c-11-14-30-14-34 2-7 26 17 49 39 44z"/>
+    <path fill="#c28692" d="M178 249c-8-9-18-10-22-3-7 11 7 31 18 30l1-10-9-9 12 4z"/>
+    <path fill="none" stroke="#824e66" stroke-width="2" d="M155 257c1-10 10-11 17-4m-7 5c0 4 3 7 7 8"/>
+    <path fill="#f6cabc" stroke="#352639" stroke-width="4" d="M176 181c18-46 81-70 137-43 35 17 53 51 58 99 2 19 3 40-4 57-7 20-16 28-28 37l-31 27c-8 7-17 8-29 4l-45-15c-34-13-51-32-58-62-7-31-9-75 0-104z"/>
+    <path fill="#ffe0c8" d="M293 154c31 12 54 37 63 74l5 31c2 24-1 39-14 57l-31 27c-16 12-22 16-33 12l-42-14c-13-5-32-16-39-31-9-18-13-52-12-71l25-68z"/>
+    <path fill="#dfa5a3" d="M180 219c3 15 12 24 18 32 0 32 6 57 18 70-24-10-34-24-39-48-4-21-4-38-3-49z"/>
+    <path fill="#ca8f9c" opacity=".82" d="M177 195c25-22 46-36 85-42 51-6 88 18 100 56l6 25c-19-10-37-11-55-7-19 4-29 16-36 25-21-16-55-21-74-6l-7 11c-6-10-14-12-20-13z"/>
+    <path fill="#e7a7a5" opacity=".63" d="M202 283c15-10 48-10 65 1-8 7-38 16-58 8zm125-5c7-5 20-11 33-11l-2 12c-12 7-22 6-31-1z"/>
+    <path fill="#e0a09a" d="M293 255c4 12 6 23 18 33l-9 7-11-2 9-5c-4-9-8-19-7-33z"/>
+    <path fill="#fff0d8" d="M303 279l9 7-5 3-10-3z"/>
+    <path fill="none" stroke="#995c72" stroke-width="1.9" d="M298 293c3 1 6 1 9 0"/>
+    <path fill="#d89492" d="M283 328c8 1 18-2 25-1-7 5-17 8-25 1z"/>
+    <path fill="none" stroke="#74485d" stroke-width="2.5" d="M277 321c12 2 28-2 39-8"/>
+    <path fill="#74485d" d="M312 312c3-2 6-2 8-1l-2 4-5 2z"/>
+    <path fill="none" stroke="#fff0d8" stroke-width="1.8" d="M290 333c3 0 6 0 9-1"/>
+    <path fill="#a36476" d="M223 283a1.65 1.65 0 1 1-3.3 0 1.65 1.65 0 0 1 3.3 0z"/>
+  </g>
+
+  <g id="eyebrows" fill="#514054">
+    <path d="M204 235c18-14 45-14 68 2-20-8-38-9-61-3z"/>
+    <path d="M306 234c9-11 25-17 44-17l3 4c-17 0-31 5-43 13z"/>
+  </g>
+  <g id="eyes" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#8d5872" opacity=".55" d="M204 245c23-13 52-10 71 7l-3 1c-21-13-46-15-68-6zm101 4c12-14 28-18 48-13l-1 3c-16-3-33 1-47 10z"/>
+    <path fill="#fff4fa" stroke="#4a3348" stroke-width="2.2" d="M205 252c15-10 40-10 63-1 4 2 7 4 10 7-9 12-22 17-37 17-15 0-28-5-36-14z"/>
+    <g clip-path="url(#near-eye-mask)">
+      <path fill="#d5bbd4" d="M199 249l57-11 27 18c-32-7-59-5-85 4z"/>
+      <ellipse cx="250" cy="258" rx="14" ry="19" fill="url(#iris-color)" stroke="#412c60" stroke-width="1.4"/>
+      <path fill="none" stroke="#d2a5f2" stroke-width="1.45" d="M241 266c5 6 14 6 19-1"/>
+      <ellipse cx="252" cy="257" rx="5" ry="8" fill="#2a1c47"/>
+      <ellipse cx="245" cy="251" rx="4.2" ry="3.2" fill="#fff8f9"/>
+      <circle cx="257" cy="262" r="1.8" fill="#f8cfed"/>
+      <path fill="#eab4fa" d="M246 272l2-3 2 2-1 3z"/>
+    </g>
+    <path fill="#31243c" d="M198 246l8 3c16-8 39-9 64 1l9 7c-21-9-37-9-50-8-10 1-17 3-24 9l-2-5z"/>
+    <path fill="none" stroke="#743f60" stroke-width="1.45" d="M213 270c12 5 25 8 36 6"/>
+    <path fill="#fff4fa" stroke="#4a3348" stroke-width="2" d="M306 255c9-12 24-16 40-15 3 0 6 1 8 3-3 12-10 21-23 23-11 2-19-3-25-11z"/>
+    <g clip-path="url(#far-eye-mask)">
+      <path fill="#d5bbd4" d="M306 249c15-12 32-15 50-11l-3 10c-18-3-33 0-47 7z"/>
+      <ellipse cx="336" cy="251" rx="11.6" ry="17.5" fill="url(#iris-color)" stroke="#412c60" stroke-width="1.3"/>
+      <ellipse cx="338" cy="250" rx="4.5" ry="7.4" fill="#2a1c47"/>
+      <path fill="none" stroke="#d2a5f2" stroke-width="1.45" d="M329 260c4 4 10 4 14-2"/>
+      <ellipse cx="332" cy="246" rx="3.8" ry="2.9" fill="#fff8f9"/>
+      <circle cx="342" cy="254" r="1.55" fill="#f8cfed"/>
+    </g>
+    <path fill="#31243c" d="M306 254c12-16 26-19 42-16l9-5-3 12c-14-4-30-2-48 9z"/>
+    <path fill="none" stroke="#743f60" stroke-width="1.25" d="M324 268c10 0 17-3 24-9"/>
+  </g>
+
+  <!-- The swept crown and all fringe locks are a separate foreground layer. -->
+  <g id="front-hair" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="url(#silver)" stroke="#2a2239" stroke-width="4.4" d="M147 263c9-19 8-35 7-46-4-20-3-40 2-57-9 9-24 15-41 13 13-7 23-15 26-27-12 2-24-1-35-7 15-2 25-7 32-14-10-4-17-11-21-23 15 9 33 10 51 7 30-27 61-39 96-39-3-6-9-11-21-16 21-2 40 4 52 15 26 2 54 14 74 31 15 12 24 15 35 15-6 7-16 9-24 9 24 26 28 47 32 60-9-4-16-8-22-16 9 26 2 54-5 70-3-23-11-39-20-47-1 9-4 16-11 22-1-16-6-30-14-39-10 20-25 35-47 43 8-14 12-26 12-35-24 27-51 42-79 44-7 1-16 0-22-1 16-9 24-20 28-31-16 12-29 16-42 25-12 7-20 22-26 37l-7-22c-4 10-9 20-10 29-3-8-4-15-1-23z"/>
+    <path fill="#a596bc" d="M154 251c2-16 6-38 2-56-2-18 0-33 4-45 9-9 17-13 27-16-13 18-20 38-18 58 21-14 37-20 59-36-13 21-25 30-44 43 17-2 35-8 48-15-7 15-16 26-26 32 28-1 64-17 93-45-2 15-6 33-15 41 19-6 36-20 55-44 9 8 15 16 18 33l7-20c11 8 17 23 20 39 4-23 3-37-3-54-5-9-10-15-16-22 17 13 32 23 41 29-15-24-28-34-45-42l-17-20c-14 2-26 4-40 3-19 4-40 10-56 15-40 13-78 18-98 46-10 20-9 47 0 61z"/>
+    <path fill="#756286" d="M165 246c6-16 14-29 26-36 17-10 34-19 42-29-5 14-12 24-28 35 35-5 64-19 99-49-4 17-8 30-16 44 18-9 31-20 52-44 8 7 15 20 17 34 4-7 5-12 6-19 11 7 19 26 21 39l1 14c-7-20-14-33-19-37-2 7-4 12-10 17-2-17-7-29-14-37-10 19-24 31-47 40 6-9 10-22 11-34-22 26-53 43-79 44-7 1-16 0-22-1 15-9 24-20 28-31-11 10-29 16-42 25-12 7-20 22-26 37z"/>
+    <path fill="#f9f5ff" d="M128 108c23 9 41 6 56-1 31-23 66-33 105-28-14-6-28-10-43-9l11-7c-23 1-45 8-65 19-22 13-35 27-64 26zm5 39c31-1 48-14 64-21 30-16 64-22 81-20-32 8-45 15-65 24-26 13-53 25-80 17zm175-61c26 0 49 12 64 25-13 0-26-3-44-9z"/>
+    <path fill="#e7dcf2" d="M167 178c26-27 59-39 93-49-31 14-66 33-79 48zm46 15c26-23 59-44 92-60-23 24-54 42-92 60zm42 13c34-21 55-43 67-62-2 23-23 45-67 62zm82-82c18 2 35 15 41 32-14-13-26-20-41-22z"/>
+    <path fill="none" stroke="#5f506e" stroke-width="2.1" d="M130 130c14-1 33-9 52-23m-24 68c12-19 31-31 53-41m-38 62c10-13 25-24 43-33 27-14 60-22 91-42m-78 69c27-17 58-40 77-61m-27 65c21-17 34-33 46-51m14 28c1-12 1-20-2-27m29 49c-4-10-7-18-12-24m9-33c-7-7-15-12-28-17"/>
+    <path fill="none" stroke="#fffaff" stroke-width="2.55" d="M173 158c13-10 24-16 34-20m13-6c20-9 38-14 61-18m31-16c10 1 23 4 32 8m-122 70c20-11 35-19 47-29m31 10c5-5 9-10 11-16"/>
+    <path fill="#fffaff" d="M201 107c17-11 39-18 59-19-11 5-20 7-35 12z"/>
+    <path fill="#584a67" d="M151 231c-4 16-9 28-12 33 8-3 13-8 16-14l2-14z"/>
+  </g>
+  <g id="earring" stroke-linejoin="round">
+    <path fill="none" stroke="#6d4968" stroke-width="3.8" d="M156 274c-4 4-5 11 0 15 3 3 9-1 10-6"/>
+    <path fill="none" stroke="#e8d2d7" stroke-width="1.6" d="M155 276c-3 4-3 9 1 11"/>
+    <path fill="#a682b7" stroke="#5a425f" stroke-width="1.4" d="M157 288l4 6-3 5-4-6z"/>
+  </g>
+</svg>
