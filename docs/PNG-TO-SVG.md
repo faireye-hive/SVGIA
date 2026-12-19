@@ -97,6 +97,12 @@ automática; revise as partes do desenho antes de criar templates VEC3.
 ## Benchmark sintético inicial
 
 Desenho original de rosto com linhas pretas, 480 × 580, criado para o teste.
+Reproduza o benchmark com:
+
+```bash
+python -m svgia.examples.png_trace_demo data/trace_demo --evaluate
+```
+
 O comparativo usa a mesma máscara binária de referência e a rasterização
 binarizada do SVG. Os bytes são do XML produzido antes da quebra de linha
 final; os tokens são do VEC2 local sem catálogo.
@@ -125,7 +131,7 @@ A vantagem aqui é a geometria editável e utilizável pelo modelo.
 - Uma linha vira os contornos externos/internos da tinta, não uma
   reconstrução automática do eixo do traço com stroke. Partes conectadas
   podem compartilhar um único componente; não separa olhos/cabelos/etc.
-- Limites:16 megapixels de entrada, complexidade dos contornos e limites
+- Limites: 16 megapixels de entrada, complexidade dos contornos e limites
   do VEC2. Arquivos muito densos falham explicitamente; reduza max-side
   ou revise limiar/ruídos. Não trunca geometria.
 - O importador não altera os arquivos PNG de origem.
