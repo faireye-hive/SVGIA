@@ -1,4 +1,5 @@
 import json
+import importlib.util
 from pathlib import Path
 import shutil
 import tempfile
@@ -105,6 +106,63 @@ class PNGTraceTest(unittest.TestCase):
         with self.assertRaises(ValueError):trace.Settings(threshold=256)
         with self.assertRaises(ValueError):trace.Settings(grid_scale=3)
         with self.assertRaises(ValueError):trace.convert(p,trace.Settings(engine='exact',despeckle=1))
+
+    @unittest.skipUnless(importlib.util.find_spec('scipy'),'optional SciPy required for thickness')
+    def test_thickness_and_fractional_pixels(self):
+        mask=np.zeros((40,60),dtype=bool);mask[10:30,25:35]=True
+        p=self.save(mask)
+        areas=[]
+        for thickness in (-.5,0,.5,2):
+            svg,r=trace.convert(p,trace.Settings(engine='exact',thickness=thickness))
+            areas.append(r['adjusted_ink_area_px2'])
+            self.assertEqual(ET.fromstring(svg).get('width'),'60')
+            self.assertEqual(vec2.decode(vec2.encode(svg)),vec2.canonical_svg(svg))
+        self.assertTrue(all(a<b for a,b in zip(areas,areas[1:])),areas)
+
+    def test_rounding_reduces_jagged_contour(self):
+        m=np.zeros((48,64),dtype=bool)
+        for x in range(5,59):m[12+(x%2)*2:34,x]=True
+        raw,s1=trace.refine_mask(m,trace.Settings())
+        smooth,s2=trace.refine_mask(m,trace.Settings(rounding=.9))
+        def perimeter(a,s):
+            p=np.pad(a,1)
+            return (np.count_nonzero(p[1:]!=p[:-1])+np.count_nonzero(p[:,1:]!=p[:,:-1]))/s
+        self.assertLess(perimeter(smooth,s2),perimeter(raw,s1))
+        self.assertTrue(smooth.any())
+        self.assertTrue(np.array_equal(raw,m))
+
+    @unittest.skipUnless(importlib.util.find_spec('scipy'),'optional SciPy required for thickness')
+    def test_adjust_empty_and_edge(self):
+        empty=np.zeros((8,8),dtype=bool)
+        result,_=trace.refine_mask(empty,trace.Settings(thickness=2))
+        self.assertFalse(result.any())
+        full=np.ones((8,8),dtype=bool)
+        result,_=trace.refine_mask(full,trace.Settings(thickness=-2))
+        self.assertFalse(result[0].any())
+        self.assertTrue(result[8:-8,8:-8].all())
+
+    def test_adjustment_validation_and_reporting(self):
+        for kwargs in ({'thickness':9},{'thickness':float('nan')},{'rounding':-1},{'rounding':float('inf')}):
+            with self.assertRaises(ValueError):trace.Settings(**kwargs)
+        p=self.save(np.eye(20,dtype=bool))
+        svg,r=trace.convert(p,trace.Settings(engine='exact',rounding=.25),evaluate=bool(shutil.which('inkscape')))
+        self.assertEqual(r['rounding'],.25)
+        self.assertEqual(r['sampling'],4)
+        self.assertEqual(r['mask_width'],20)
+        if 'ink_iou' in r:self.assertIn('source_ink_iou',r)
+        self.assertEqual(vec2.decode(vec2.encode(svg)),vec2.canonical_svg(svg))
+
+    @unittest.skipUnless(shutil.which('inkscape'),'optional Inkscape preview')
+    def test_GUI_preview_uses_real_svg(self):
+        if not trace.load_potrace():self.skipTest('system libpotrace not installed')
+        from svgia.vector.engines.png_to_svg.gui import make_preview, preview_settings
+        m=np.zeros((30,40),dtype=bool);m[5:25,10:30]=True
+        settings=preview_settings(0,.5,'auto',True)
+        p=self.save(m)
+        svg,r,preview=make_preview(p,settings)
+        self.assertEqual(svg,trace.convert(p,settings)[0])
+        self.assertGreater(preview.width,0)
+        self.assertEqual(r['rounding'],.5)
 
     def test_reject_wrong_image_type(self):
         p=self.root/'not.png';Image.new('L',(5,5),0).save(p,format='JPEG')
