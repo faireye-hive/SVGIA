@@ -26,7 +26,7 @@ abra a [referência e os SVGs gerados no piloto](docs/RESULTADOS-PILOTO.md).
 | Instalar, treinar, retomar ou usar meu dataset | [Treino no Kubuntu](docs/TREINO.md) |
 | Fazer um personagem acenar ou treinar o Motion | [Animação](docs/ANIMACAO.md) |
 | Testar INT8 ou exportar ONNX | [Exportação e desempenho](docs/EXPORTACAO.md) |
-| Compactar SVG detalhado e preparar tokens para IA (experimental) | [VEC Engine](docs/VEC.md) |
+| Compactar SVG detalhado e preparar tokens para IA (experimental) | [VEC 1](docs/VEC.md) / [VEC 2: catálogo global](docs/VEC2.md) |
 | Entender os tokens, grupos e componentes | [Protocolo vetorial](docs/PROTOCOLO.md) |
 | Acompanhar os próximos passos | [Plano](PLANO.md) e [histórico de versões](docs/HISTORICO.md) |
 
