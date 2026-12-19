@@ -9,7 +9,7 @@ validada pelo VEC2 e pode entrar no catálogo compartilhado.
 Dentro do ambiente Python usado no projeto (Python 3.10+):
 
 ```bash
-python -m pip install Pillow numpy
+python -m pip install Pillow numpy scipy
 sudo apt install libpotrace0
 ```
 
@@ -23,8 +23,63 @@ O motor suave usa a biblioteca nativa Potrace por meio de seu ABI público,
 testado com libpotrace 1.16; a biblioteca não é distribuída pelo projeto.
 Referência técnica: https://sources.debian.org/src/potrace/1.16-2/src/potracelib.h/
 
-O modo exato não depende da libpotrace, só de Pillow e NumPy. O VEC1 e VEC2
+O modo exato não depende da libpotrace. SciPy é necessário somente para o ajuste
+de espessura; Pillow e NumPy bastam para a conversão sem esse ajuste. O VEC1 e VEC2
 continuam sem dependências externas; este importador é opcional.
+
+## Interface local com prévia
+
+Instale também a interface Tk e o Inkscape no Kubuntu:
+
+```bash
+sudo apt install python3-tk inkscape libpotrace0
+python -m svgia.vector.png_to_svg gui
+```
+
+Abra o PNG, escolha a espessura, a suavização, o limiar e o modo
+compacto; clique em **Atualizar prévia** e depois **Salvar SVG**.
+O SVG salvo é exatamente o da última prévia válida. Alterar parâmetros
+desativa o botão de salvar até atualizar novamente. Nenhum PNG é sobrescrito.
+A interface é opcional; a linha de comando não depende de Tk.
+
+## Ajustar grossura e suavizar linhas
+
+```bash
+# Mais fina, com suavização leve
+python -m svgia.vector.png_to_svg convert desenho.png fino.svg \
+  --engine potrace --thickness -0.5 --rounding 0.2 --background white
+
+# Mais grossa, com cantos e irregularidades suavizados
+python -m svgia.vector.png_to_svg convert desenho.png grosso.svg \
+  --engine potrace --thickness 0.5 --rounding 0.45 --background white
+
+# Lote ajustado para treino (coordenadas inteiras)
+python -m svgia.vector.png_to_svg batch imagens_png data/svg_suave \
+  --engine potrace --thickness 0.5 --rounding 0.45 \
+  --precision 0 --tolerance 0.5 --despeckle 1 --compound --background white
+```
+
+- `--thickness` é a variação aproximada da largura total da tinta, não
+  uma largura absoluta de stroke (o traço é uma região preenchida).
+  Negativo afina, positivo engrossa, zero não aplica ajuste de largura.
+- `--rounding` suaviza pequenas oscilações dos contornos antes de gerar
+  as curvas Bézier. Experimente 0.25 a 0.6 em imagens pequenas.
+- Ambos usam pixels da imagem **após** `--max-side`. Internamente a
+  luminância é reamostrada até 4x, limitada a 16 megapixels. O ajuste de
+  largura usa distância euclidiana em grade, com arredondamento de raio;
+  alterações muito pequenas podem não modificar um pixel dessa grade.
+  O tamanho de exibição original é preservado.
+- Com ambos em zero, os algoritmos antigos são mantidos. Quando algum
+  controle está ativo, reamostragem e limiar podem alterar detalhes mesmo
+  sem ajuste explícito de largura. Em imagens grandes a amostragem
+  automática pode ser 1x e os ajustes mais grosseiros.
+- Valores agressivos podem apagar detalhes finos ou unir traços próximos.
+  A suavização não reconhece anatomia nem corrige erros semânticos.
+  Em modo exato continua havendo segmentos de reta; use Potrace para curvas.
+- `--evaluate` mede fidelidade à máscara ajustada e acrescenta métricas
+  `source_*` contra a máscara original. A área da tinta em pixels da imagem
+  base aparece em `adjusted_ink_area_px2`. A grade ampliada pode aumentar
+  tokens: compare o relatório antes de escolher parâmetros do dataset.
 
 ## Converter um arquivo
 
@@ -85,6 +140,8 @@ automática; revise as partes do desenho antes de criar templates VEC3.
 | `--threshold auto\|0..255` | Otsu automático ou limiar fixo; pixels abaixo ou iguais ao limiar são tinta. |
 | `--invert` | Desenho claro em fundo escuro; transparência é composta sobre fundo escuro antes da inversão. |
 | `--despeckle N` | Potrace remove pequenas regiões de até N pixels; 0 conserva detalhes. |
+| `--thickness -8..8` | Variação aproximada de largura total em pixels; negativo afina. |
+| `--rounding 0..4` | Regularização de pequenas irregularidades do contorno, em pixels. |
 | `--smooth 0..1.334` | Limiar de suavização de cantos Potrace. |
 | `--tolerance 0..10` | Tolerância de otimização de curvas Potrace; valores maiores podem perder detalhes. |
 | `--precision 0..6` | Casas decimais nas coordenadas. |
@@ -121,9 +178,9 @@ A vantagem aqui é a geometria editável e utilizável pelo modelo.
 
 ## Limites
 
-- Testado em PNGs sintéticos, não nos arquivos em preto e branco do usuário
-  (ainda não fornecidos). Testes incluem anéis, buracos, contatos diagonais,
-  transparência, inversão, integridade VEC2 e lote atômico.
+- Testes incluem anéis, buracos, contatos diagonais, transparência, inversão,
+  ajuste de espessura, suavização, integridade VEC2 e lote atômico.
+  O mecanismo de prévia também é testado sem abrir a janela gráfica.
 - Foto, sombreamento e cinza são binarizados; a cor e detalhes de cinza
   não são reconstruídos. O Potrace suaviza curvas de regiões preenchidas.
 - Modo exato conserva a máscara binária na resolução processada, não
