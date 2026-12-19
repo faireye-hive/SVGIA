@@ -35,6 +35,10 @@ abra a [referência e os SVGs gerados no piloto](docs/RESULTADOS-PILOTO.md).
 
 - **[`svgia/`](svgia/):** código Python, organizado por função:
   - [`vector/`](svgia/vector/): gramática, estilos e renderização SVG.
+    - [`engines/vec1/`](svgia/vector/engines/vec1/): codec VEC1 e dataset.
+    - [`engines/vec2/`](svgia/vector/engines/vec2/): codec VEC2 e catálogo global.
+    - [`engines/png_to_svg/`](svgia/vector/engines/png_to_svg/): conversor, ajustes de linhas e interface local.
+    - [`engines/vec3/`](svgia/vector/engines/vec3/): planejamento, ainda sem implementação.
   - [`data/`](svgia/data/): validação e divisão de JSONL.
   - [`image/`](svgia/image/): treino, geração, INT8, benchmark e ONNX.
   - [`motion/`](svgia/motion/): rig, animação e modelo de movimento.
@@ -57,6 +61,9 @@ e mantenha os mesmos argumentos:
 | Treinar Image | `python -m svgia.image.treinar` |
 | Gerar SVG | `python -m svgia.image.gerar` |
 | Animar | `python -m svgia.motion.animar` |
+| Converter PNG com interface de prévia | `python -m svgia.vector.png_to_svg gui` |
+| Compactar SVG como VEC1 | `python -m svgia.vector.vec` |
+| Compactar SVG como VEC2 | `python -m svgia.vector.vec2` |
 
 Dados e checkpoints existentes não precisam de conversão.
 
