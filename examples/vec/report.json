@@ -1,0 +1,18 @@
+{
+  "original": {
+    "bytes": 13573,
+    "gzip_bytes": 3664
+  },
+  "svg_canonical": {
+    "bytes": 12698,
+    "gzip_bytes": 3431
+  },
+  "vec": {
+    "bytes": 8257,
+    "gzip_bytes": 3152
+  },
+  "vec_tokens": 3083,
+  "svg_lexical_pieces": 4558,
+  "vocab_size": 4554,
+  "roundtrip": true
+}
